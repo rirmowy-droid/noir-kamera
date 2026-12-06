@@ -184,7 +184,7 @@ object FilmStocks {
             layerOffset = floatArrayOf(-0.20f, 0.08f, 0.12f),
             saturation = 0.75f,
             hueSat = floatArrayOf(0.90f, 1.10f, 0.80f),
-            fadeLift = floatArrayOf(0.0f, 0.04f, 0.05f),
+            fadeLift = floatArrayOf(0.0f, 0.02f, 0.025f),
             highTint = floatArrayOf(1.0f, 0.97f, 0.97f),
             halation = floatArrayOf(1.0f, 0.5f, 0.35f)
         ),
@@ -238,6 +238,8 @@ class LookParams {
     @Volatile var aiAmount = 0.7f
     @Volatile var damage = false
     @Volatile var fixedWhiteBalance = true  // kolorowa klisza ma stały balans bieli (dzień / żarówka)
+    @Volatile var rawLight = true           // bez obróbki telefonu: liniowa krzywa, bez wyostrzania i odszumiania
+    @Volatile var flare = 0.35f             // odblaski obiektywu bez powłok
 
     // ciemnia
     @Volatile var paperGrade = 2            // 0 (miękki) … 5 (bardzo twardy)

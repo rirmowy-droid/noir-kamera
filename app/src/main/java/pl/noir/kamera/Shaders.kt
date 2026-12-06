@@ -56,6 +56,8 @@ uniform float uTime;
 uniform float uAspect;
 uniform vec3 uTint;
 uniform float uViewfinder;
+uniform vec3 uBalance;         // balans barwny kliszy względem światła dziennego (klisze "T")
+uniform float uFlare;          // odblaski obiektywu bez powłok
 
 uniform float uColorStock;
 uniform mat3 uCrosstalk;
@@ -322,6 +324,24 @@ void main() {
     float coc;
     vec3 e = optical(ouv, coc);
 
+    // telefon nie odszumia już obrazu: szum matrycy w głębokich cieniach wygładzamy –
+    // emulsja i tak nie zapisuje tam drobnego detalu, a cyfrowy szum zdradzałby telefon
+    {
+        vec3 sm = expo(ouv, 1.0);
+        float dark = 1.0 - smoothstep(0.004, 0.06, dot(e, LUMA));
+        e = mix(e, sm, 0.7 * dark);
+    }
+    // matryca obcina światła na 1.0 – przepalone źródła światła traktujemy jak dużo jaśniejsze,
+    // tak jak "widzi" je klisza (dzięki temu bieleją i świecą)
+    {
+        vec3 raw = texture(uFrame, toTex(ouv)).rgb;
+        float clipRaw = max(max(raw.r, raw.g), raw.b);
+        e *= 1.0 + 6.0 * smoothstep(0.93, 1.0, clipRaw);
+    }
+    // balans barwny emulsji: telefon zapisuje prawdziwą barwę światła (stały balans dzienny),
+    // a klisza do żarówki ma inną czułość na niebieski i czerwony
+    e *= uBalance;
+
     // pierścień mikropryzmatów: migocze, gdy obraz jest nieostry
     if (uViewfinder > 0.5 && vr >= splitR && vr < prismR) {
         vec2 cell = floor(vc * 260.0);
@@ -401,10 +421,31 @@ void main() {
     vec3 g = expo(uv, uBloomLod) * 0.4
         + (expo(uv + vec2(r.x, 0.0), uBloomLod) + expo(uv - vec2(r.x, 0.0), uBloomLod)
         +  expo(uv + vec2(0.0, r.y), uBloomLod) + expo(uv - vec2(0.0, r.y), uBloomLod)) * 0.15;
-    float bright = max(dot(g, uSpectral) * gain - 0.6, 0.0);
+    vec2 r2 = r * 2.4;
+    vec3 g2 = (expo(uv + vec2(r2.x, 0.0), uBloomLod + 1.0) + expo(uv - vec2(r2.x, 0.0), uBloomLod + 1.0)
+        +  expo(uv + vec2(0.0, r2.y), uBloomLod + 1.0) + expo(uv - vec2(0.0, r2.y), uBloomLod + 1.0)) * 0.25;
+    vec3 gg = (g * 0.6 + g2 * 0.4) * uBalance;
+    float gl = dot(gg, uSpectral);
+    float bright = max(gl * gain - 0.3, 0.0) * 1.8 + 1.5 * smoothstep(0.55, 0.9, max(max(gg.r, gg.g), gg.b));
+
+    // odblaski obiektywu bez powłok: mgiełka od ogólnej jasności sceny plus poświata od strony,
+    // z której wpada mocne światło – także spoza kadru (jaśniejsza krawędź kadru)
+    if (uFlare > 0.001) {
+        vec3 avg = expo(vec2(0.5), uBloomLod + 3.0);
+        float lodE = uBloomLod + 1.5;
+        vec3 eL = expo(vec2(0.04, 0.5), lodE);
+        vec3 eR = expo(vec2(0.96, 0.5), lodE);
+        vec3 eT = expo(vec2(0.5, 0.04), lodE);
+        vec3 eB = expo(vec2(0.5, 0.96), lodE);
+        vec3 dirGlow = max(eL - avg, vec3(0.0)) * exp(-uv.x * 5.0)
+            + max(eR - avg, vec3(0.0)) * exp(-(1.0 - uv.x) * 5.0)
+            + max(eT - avg, vec3(0.0)) * exp(-uv.y * 5.0)
+            + max(eB - avg, vec3(0.0)) * exp(-(1.0 - uv.y) * 5.0);
+        e += (avg * 0.05 + dirGlow * 0.35) * uFlare * uBalance;
+    }
 
     // naświetlenie warstw emulsji
-    e = (uProcess > 0 ? e : layers(e)) * gain + bright * uGlow * 0.8 * uHalation;
+    e = (uProcess > 0 ? e : layers(e)) * gain + bright * uGlow * 1.4 * uHalation;
 
     // przeterminowana klisza: nierówna czułość emulsji
     if (uExpired > 0.001) {
@@ -431,6 +472,8 @@ void main() {
     vec2 gp = vec2(uv.x * uAspect, uv.y) * uGrainSize;
     vec2 seed = vec2(hash(vec2(uTime, 1.3)), hash(vec2(uTime, 9.1))) * 512.0;
     float n = vnoise(gp + seed) * 0.65 + vnoise(gp * 2.3 + seed.yx) * 0.35 - 0.5;
+    // grudki srebra / chmurki barwnika: rzadsze, ale wyraźniejsze odchylenia niż szum cyfrowy
+    n = sign(n) * pow(abs(n) * 2.0, 1.25) * 0.5;
     vec3 own = vec3(
         vnoise(gp * 1.3 + seed + 17.0),
         vnoise(gp * 1.3 + seed + 41.0),
@@ -483,7 +526,8 @@ void main() {
         // ziarno: najsilniejsze w półtonach; w kolorze chmurki barwnika w każdej warstwie osobno
         vec3 n3 = vec3(n);
         if (uColorStock > 0.5) n3 = n3 * 0.55 + own * 0.45;
-        vec3 amp = uGrain * (0.45 + 2.2 * y * (1.0 - y)) * (1.0 + 0.8 * uExpired);
+        // ziarno widać w półtonach; w głębokiej czerni i czystej bieli prawie znika
+        vec3 amp = uGrain * (0.08 + 2.6 * y * (1.0 - y)) * (1.0 + 0.8 * uExpired);
         y = clamp(y + n3 * amp * 2.0, 0.0, 1.0);
     }
 

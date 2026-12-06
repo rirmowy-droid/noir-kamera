@@ -139,6 +139,9 @@ class MainActivity : AppCompatActivity() {
     private var manualSupported = false
     private var isoRange: Range<Int>? = null
     private var expRange: Range<Long>? = null
+    private var edgeModes: IntArray? = null
+    private var nrModes: IntArray? = null
+    private var tonemapModes: IntArray? = null
     private var isoValue = 25
     private var shutterIndex = 4
     private var evComp = 0f
@@ -323,6 +326,9 @@ class MainActivity : AppCompatActivity() {
         manualSupported = caps?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
         isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
         expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        edgeModes = info.getCameraCharacteristic(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)
+        nrModes = info.getCameraCharacteristic(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)
+        tonemapModes = info.getCameraCharacteristic(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES)
     }
 
     /** Tryb KLISZA: aparat naprawdę naświetla matrycę wybraną czułością i czasem, bez automatyki. */
@@ -345,11 +351,36 @@ class MainActivity : AppCompatActivity() {
         // a "T" (sztuczne światło) w słońcu – niebieska. Dokładnie jak prawdziwa emulsja.
         val s = params.stock
         if (s.color && params.fixedWhiteBalance) {
-            opts.setCaptureRequestOption(
-                CaptureRequest.CONTROL_AWB_MODE,
-                if (s.tungsten) CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT else CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT
-            )
+            // zawsze stały balans dzienny: telefon zapisuje prawdziwą barwę światła,
+            // a różnicę dla kliszy do żarówki (3200 K) liczy emulsja w shaderze
+            opts.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT)
             custom = true
+        }
+        if (params.rawLight) {
+            // "surowe" światło: bez nowoczesnej obróbki telefonu, zanim trafi do emulsji
+            if (edgeModes?.contains(CaptureRequest.EDGE_MODE_OFF) == true) {
+                opts.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+                custom = true
+            }
+            val nr = nrModes
+            if (nr != null) {
+                val mode = when {
+                    nr.contains(CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL) -> CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL
+                    nr.contains(CaptureRequest.NOISE_REDUCTION_MODE_OFF) -> CaptureRequest.NOISE_REDUCTION_MODE_OFF
+                    else -> -1
+                }
+                if (mode >= 0) {
+                    opts.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, mode)
+                    custom = true
+                }
+            }
+            if (tonemapModes?.contains(CaptureRequest.TONEMAP_MODE_GAMMA_VALUE) == true) {
+                // prosta krzywa gamma 2.2 – dokładnie to, co shader odwraca na liniowe światło;
+                // znika lokalne rozjaśnianie cieni i ściskanie świateł (efekt HDR)
+                opts.setCaptureRequestOption(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_GAMMA_VALUE)
+                opts.setCaptureRequestOption(CaptureRequest.TONEMAP_GAMMA, 2.2f)
+                custom = true
+            }
         }
         if (!manual && flashLock) {
             // automat nie może "uciec" z ekspozycją, kiedy zapala się lampa – porównujemy kadry
@@ -1252,6 +1283,7 @@ class MainActivity : AppCompatActivity() {
         addSlider(panel, "Poświata świateł (halacja)", 0f, 3f, 1f, { "×%.2f".format(it) }) { params.glowMul = it }
         panel.addView(header("OBIEKTYW"))
         addSlider(panel, "Winieta obiektywu", 0f, 2f, 1f, { "×%.2f".format(it) }) { params.vignetteMul = it }
+        addSlider(panel, "Odblaski obiektywu bez powłok", 0f, 1f, 0.35f, { "%d%%".format((it * 100).roundToInt()) }) { params.flare = it }
         addSlider(panel, "Filtr dyfuzyjny (pończocha)", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) { params.diffusion = it }
         addSlider(panel, "Przysłona (głębia ostrości, AI)", 0f, 7f, 7f, { "f/" + F_STOPS[it.roundToInt()] }, steps = 7) {
             params.aperture = apertureBlur(F_STOPS_VAL[it.roundToInt()])
@@ -1289,6 +1321,10 @@ class MainActivity : AppCompatActivity() {
         addCheck(panel, "Wizjer z matówką i klinem ostrości", params.viewfinder) { params.viewfinder = it }
         addCheck(panel, "Ramka negatywu z perforacją na zdjęciach", params.filmBorder) { params.filmBorder = it }
         addCheck(panel, "Dźwięk migawki", sound.enabled) { sound.enabled = it }
+        addCheck(panel, "Surowe światło z matrycy (bez HDR, wyostrzania i odszumiania telefonu)", params.rawLight) {
+            params.rawLight = it
+            applyExposure()
+        }
         addCheck(panel, "Stały balans bieli kolorowej kliszy (dzienna / żarówka)", params.fixedWhiteBalance) {
             params.fixedWhiteBalance = it
             applyExposure()

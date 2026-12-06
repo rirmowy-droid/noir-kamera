@@ -119,7 +119,7 @@ object ColorProcesses {
             ),
             IMBIBITION, IMBIBITION,
             floatArrayOf(0.65f, 0.1f, 2.0f, -0.7f),
-            floatArrayOf(1.6f, 0.05f, 3.2f, 0f),
+            floatArrayOf(1.6f, 0.05f, 3.8f, 0f),
             0f, 0f, 0.25f, 0.025f, 750f, 0.35f,
             floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.05f, 0.05f, 0.05f), 25, false
         ),
@@ -135,7 +135,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES, REVERSAL_DYES,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.8f, 0.12f, 3.6f, 0f),
+            floatArrayOf(1.8f, 0.12f, 4.2f, 0f),
             0f, 0f, 0f, 0.02f, 900f, 0.25f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.10f, 0.05f, 0.15f), 10, false
         ),
@@ -151,7 +151,7 @@ object ColorProcesses {
             ),
             EARLY_NEG, CHROMO_PRINT,
             floatArrayOf(0.65f, 0.15f, 2.0f, -0.8f),
-            floatArrayOf(2.4f, 0.06f, 3.0f, 0f),
+            floatArrayOf(2.4f, 0.06f, 3.5f, 0f),
             0f, 0f, 0f, 0.08f, 460f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 16, false
         ),
@@ -167,7 +167,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.60f, 0.15f, 2.4f, -0.8f),
-            floatArrayOf(2.6f, 0.06f, 3.4f, 0f),
+            floatArrayOf(2.6f, 0.06f, 4.0f, 0f),
             1f, 0f, 0f, 0.07f, 480f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true
         ),
@@ -185,7 +185,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.55f, 0.12f, 3.5f, 0f),
+            floatArrayOf(1.55f, 0.12f, 4.1f, 0f),
             0f, 0f, 0f, 0.015f, 1000f, 0.22f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false
         ),
@@ -201,7 +201,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.60f, 0.18f, 2.5f, -0.8f),
-            floatArrayOf(2.7f, 0.06f, 3.5f, 0f),
+            floatArrayOf(2.7f, 0.06f, 4.1f, 0f),
             1f, 0.10f, 0f, 0.06f, 500f, 0.45f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true
         ),
@@ -217,7 +217,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, PAPER_60S,
             floatArrayOf(0.62f, 0.20f, 2.4f, -0.8f),
-            floatArrayOf(1.9f, 0.08f, 2.1f, 0f),
+            floatArrayOf(1.9f, 0.08f, 2.4f, 0f),
             1f, 0f, 0f, 0.08f, 420f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 64, false
         ),
@@ -249,7 +249,7 @@ object ColorProcesses {
             ),
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.6f, 0.15f, 3.2f, 0f),
+            floatArrayOf(1.6f, 0.15f, 3.8f, 0f),
             0f, 0f, 0f, 0.045f, 600f, 0.30f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false
         ),
@@ -265,7 +265,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.62f, 0.20f, 2.6f, -0.8f),
-            floatArrayOf(2.8f, 0.06f, 3.6f, 0f),
+            floatArrayOf(2.8f, 0.06f, 4.2f, 0f),
             1f, 0.35f, 0f, 0.08f, 460f, 0.55f,
             floatArrayOf(1f, 0.35f, 0.2f), floatArrayOf(0.6f, 0.1f, 0.4f), 100, true
         )

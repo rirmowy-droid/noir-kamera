@@ -116,7 +116,8 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             "uFlashMap", "uFlashOn", "uFlashSynthetic", "uFlashColor", "uFlashPower", "uAmbientKeep",
             "uFlashFalloff", "uShadowOffset", "uShadowSoft",
             "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uOrangeMask", "uDIR",
-            "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount"
+            "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount",
+            "uBalance", "uFlare"
         )
         uniforms.clear()
         for (n in names) uniforms[n] = GLES30.glGetUniformLocation(program, n)
@@ -346,6 +347,14 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
         GLES30.glUniform3f(u("uHalation"), s.halation[0], s.halation[1], s.halation[2])
         GLES30.glUniform3f(u("uHueSat"), s.hueSat[0], s.hueSat[1], s.hueSat[2])
         GLES30.glUniform3f(u("uDyeFade"), s.dyeFade[0], s.dyeFade[1], s.dyeFade[2])
+
+        // balans emulsji: aparat nagrywa ze stałym balansem dziennym, klisza "T" przesuwa go do 3200 K
+        if (s.color && s.tungsten && params.fixedWhiteBalance) {
+            GLES30.glUniform3f(u("uBalance"), 0.77f, 1.01f, 1.59f)
+        } else {
+            GLES30.glUniform3f(u("uBalance"), 1f, 1f, 1f)
+        }
+        GLES30.glUniform1f(u("uFlare"), params.flare)
 
         // proces kolorowy
         val proc = if (params.mode == 1) ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)] else null
