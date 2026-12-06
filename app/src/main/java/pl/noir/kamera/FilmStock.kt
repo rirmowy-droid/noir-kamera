@@ -234,7 +234,7 @@ class LookParams {
     @Volatile var glowMul = 1f
     @Volatile var vignetteMul = 1f
     @Volatile var pushPull = 0f
-    @Volatile var aiEnabled = true
+    @Volatile var aiEnabled = false
     @Volatile var aiAmount = 0.5f
     @Volatile var damage = false
     @Volatile var fixedWhiteBalance = true  // kolorowa klisza ma stały balans bieli (dzień / żarówka)

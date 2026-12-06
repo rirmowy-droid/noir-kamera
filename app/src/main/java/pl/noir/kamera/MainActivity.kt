@@ -1346,7 +1346,7 @@ class MainActivity : AppCompatActivity() {
         addSlider(panel, "AI: ciemność tła", 0f, 1f, 0.5f, { "%d%%".format((it * 100).roundToInt()) }) { params.aiAmount = it }
 
         val ai = CheckBox(this).apply {
-            text = "AI oddziela postać od tła"
+            text = "AI: oddzielanie postaci od tła (nie istniało w dawnych aparatach)"
             setTextColor(Color.WHITE)
             isChecked = params.aiEnabled
             setOnCheckedChangeListener { _, c ->
