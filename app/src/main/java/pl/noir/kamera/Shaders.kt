@@ -79,6 +79,24 @@ uniform float uFlashFalloff;
 uniform vec2 uShadowOffset;
 uniform float uShadowSoft;
 
+// ---- PROCESY BARWNE (tryb "proces kolorowy")
+uniform int uProcess;          // 0 = klisze, 1 = autochrom, 2 = trójtaśmowy + druk barwnikowy,
+                               // 3 = odwracalny wielowarstwowy, 4 = negatyw–pozytyw
+uniform mat3 uSens;            // czułość warstw / rekordów (wiersze) na czerwień, zieleń, błękit sceny
+uniform mat3 uDyeA;            // barwniki negatywu: kolumny C, M, Y -> gęstość dla światła R, G, B
+uniform mat3 uPrintA;          // barwniki obrazu końcowego (odbitka / przezrocze / druk)
+uniform vec4 uNegCurve;        // krzywa negatywu: gamma, Dmin, Dmax, czułość (log10 E)
+uniform vec4 uPosCurve;        // krzywa pozytywu / odwracalna: gamma, Dmin, Dmax, -
+uniform float uMask;           // pomarańczowa maska barwnych sprzęgaczy (0..1)
+uniform float uDIR;            // efekt międzywarstwowy sprzęgaczy DIR
+uniform float uKeyBlack;       // czarny obraz kluczowy (druk barwnikowy)
+uniform vec3 uPrinterLights;   // światła kopiarki R, G, B w punktach (25 = normalnie)
+uniform float uDevTime;        // czas wywołania (mnożnik gammy)
+uniform float uRegistration;   // błąd pasowania taśm (trójtaśmowy)
+uniform vec3 uProcFade;        // blaknięcie barwników obrazu końcowego C, M, Y
+uniform float uProcGrain;      // ziarno
+uniform float uCellCount;      // autochrom: ziarna skrobi na wysokość kadru
+
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 vec2 toTex(vec2 uv) {
@@ -143,6 +161,137 @@ vec3 optical(vec2 uv, out float coc) {
         + (expo(uv + o2, lod) + expo(uv - o2, lod)) * 0.12;
 }
 
+// ---------------------------------------------------------------- PROCESY BARWNE
+
+// krzywa charakterystyczna: gęstość w funkcji log10 naświetlenia (nachylenie w środku = gamma)
+float hd(float lg, vec4 c) {
+    float x = 4.0 * c.x * (lg - c.w) / max(c.z - c.y, 0.01);
+    return c.y + (c.z - c.y) / (1.0 + exp(-x));
+}
+
+vec3 hd3(vec3 lg, vec4 c) {
+    return vec3(hd(lg.r, c), hd(lg.g, c), hd(lg.b, c));
+}
+
+// log10 naświetlenia, przy którym krzywa daje gęstość t
+float hdInv(float t, vec4 c) {
+    float tt = clamp(t, c.y + 0.01, c.z - 0.01);
+    return c.w + log((tt - c.y) / (c.z - tt)) * (c.z - c.y) / (4.0 * c.x);
+}
+
+vec3 log10v(vec3 v) {
+    return log2(max(v, vec3(1e-6))) * 0.30103;
+}
+
+// przepuszczalność warstwy o gęstości d (10^-d)
+vec3 transmit(vec3 d) {
+    return exp2(-d * 3.321928);
+}
+
+// ile barwników trzeba, żeby szara karta wyszła neutralną szarością o gęstości 0.75 (≈ 18%)
+vec3 greyDyes() {
+    return inverse(uPrintA) * vec3(0.75);
+}
+
+/**
+ * NEGATYW–POZYTYW (sprzęgacze w emulsji): trzy warstwy czułe na R, G, B tworzą przy wywołaniu
+ * barwniki dopełniające C, M, Y. Barwne sprzęgacze (pomarańczowa maska) kasują niechciane
+ * pochłanianie barwników, DIR wzmacnia różnice między warstwami. Potem kopiarka świeci przez
+ * negatyw światłem R, G, B (punkty kopiowe) na taśmę pozytywową o wysokiej gammie.
+ */
+vec3 developNegPos(vec3 L, vec3 grain) {
+    vec4 nc = vec4(uNegCurve.x * uDevTime, uNegCurve.yzw);
+    vec4 pc = uPosCurve;
+    mat3 off = mat3(
+        vec3(0.0, uDyeA[0].y, uDyeA[0].z),
+        vec3(uDyeA[1].x, 0.0, uDyeA[1].z),
+        vec3(0.0));
+
+    vec3 dye = hd3(log10v(uSens * L), nc);
+    float mean = (dye.r + dye.g + dye.b) / 3.0;
+    dye += uDIR * (dye - mean);
+    dye += grain * uProcGrain * (0.25 + 0.5 * dye);
+    vec3 negD = uDyeA * dye + uMask * (off * (vec3(nc.z) - dye));
+
+    // automatyczne wyważenie laboratorium: szara karta 18% daje neutralną szarość przy świetle 25-25-25
+    vec3 gDye = hd3(log10v(uSens * vec3(0.18)), nc);
+    vec3 gNeg = uDyeA * gDye + uMask * (off * (vec3(nc.z) - gDye));
+    vec3 target = greyDyes();
+    vec3 lgGrey = vec3(hdInv(target.r, pc), hdInv(target.g, pc), hdInv(target.b, pc));
+    vec3 lights = (uPrinterLights - 25.0) * 0.025;   // 1 punkt = 0,025 log E, 12 punktów = 1 przysłona
+    vec3 lgPrint = lgGrey + (gNeg - negD) + lights;
+
+    vec3 pDye = hd3(lgPrint, pc) * (1.0 - uProcFade);
+    return transmit(uPrintA * pDye) / transmit(uPrintA * vec3(pc.y));
+}
+
+/**
+ * OBRAZ POZYTYWOWY wprost ze sceny:
+ * - odwracalny wielowarstwowy: trzy czarno-białe warstwy, barwniki dodawane osobno w wywołaniu;
+ *   im więcej światła, tym mniej barwnika (przezrocze),
+ * - trójtaśmowy: trzy czarno-białe negatywy z pryzmatu -> matryce -> barwniki przeniesione na taśmę,
+ *   plus słaby czarny obraz kluczowy, który pogłębia czerń.
+ */
+vec3 developPositive(vec3 L, vec3 grain) {
+    vec4 rc = vec4(uPosCurve.x * uDevTime, uPosCurve.yzw);
+    vec3 target = greyDyes();
+    // pozycja szarej karty na krzywej odwróconej: barwnik = Dmin + Dmax - krzywa
+    vec3 lgGrey = vec3(
+        hdInv(rc.y + rc.z - target.r, rc),
+        hdInv(rc.y + rc.z - target.g, rc),
+        hdInv(rc.y + rc.z - target.b, rc));
+    vec3 lg = log10v(uSens * L) - log10v(uSens * vec3(0.18)) + lgGrey;
+    vec3 dye = vec3(rc.y + rc.z) - hd3(lg, rc);
+    dye += grain * uProcGrain * (0.2 + 0.3 * dye);
+    dye = max(dye, vec3(0.0)) * (1.0 - uProcFade);
+    vec3 D = uPrintA * dye;
+    D += vec3(uKeyBlack * smoothstep(1.0, 2.6, dye.g));
+    return transmit(D) / transmit(uPrintA * vec3(rc.y));
+}
+
+/**
+ * AUTOCHROM: przypadkowa mozaika ziaren skrobi ziemniaczanej barwionych na czerwono-pomarańczowo,
+ * zielono i fioletowo-niebiesko, szczeliny wypełnione sadzą. Pod nią czarno-biała emulsja wywołana
+ * odwracalnie. Kolor powstaje addytywnie: światło przechodzi przez srebro i przez ten sam filtr.
+ */
+vec3 developAutochrome(vec2 uv, vec3 L, vec3 grain) {
+    vec2 p = vec2(uv.x * uAspect, uv.y) * uCellCount;
+    vec2 ip = floor(p);
+    vec2 fp = fract(p);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    vec2 best = ip;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 o = vec2(float(i), float(j));
+            vec2 c = o + vec2(hash(ip + o), hash(ip + o + 17.3)) * 0.85 + 0.075;
+            float dd = length(c - fp);
+            if (dd < d1) {
+                d2 = d1; d1 = dd; best = ip + o;
+            } else if (dd < d2) {
+                d2 = dd;
+            }
+        }
+    }
+    // ziarna tego samego koloru zbijają się w grudki – to daje typowy "impresjonistyczny" nalot
+    vec3 pick = vec3(hash(best + 3.1), hash(best + 7.7), hash(best + 11.9))
+        + 0.45 * vec3(vnoise(best * 0.07 + 1.0), vnoise(best * 0.07 + 40.0), vnoise(best * 0.07 + 80.0));
+    vec3 filt;
+    if (pick.r >= pick.g && pick.r >= pick.b) filt = vec3(0.85, 0.32, 0.08);
+    else if (pick.g >= pick.b) filt = vec3(0.12, 0.70, 0.22);
+    else filt = vec3(0.30, 0.12, 0.80);
+    float gap = 1.0 - smoothstep(0.02, 0.08, d2 - d1);
+
+    vec3 s = uSens * L;
+    float E = dot(s, filt) / (filt.r + filt.g + filt.b);
+    vec4 rc = vec4(uPosCurve.x * uDevTime, uPosCurve.yzw);
+    float lgGrey = hdInv(rc.y + rc.z - 0.95, rc);
+    float lg = log2(max(E, 1e-6)) * 0.30103 - log2(0.18) * 0.30103 + lgGrey;
+    float dens = rc.y + rc.z - hd(lg, rc) + grain.g * uProcGrain * 0.3;
+    float T = exp2(-max(dens, 0.0) * 3.321928) / exp2(-rc.y * 3.321928);
+    return T * filt * 2.6 * (1.0 - 0.9 * gap);
+}
+
 // co "widzą" warstwy emulsji
 vec3 layers(vec3 c) {
     if (uColorStock > 0.5) return max(uCrosstalk * c, vec3(0.0));
@@ -177,6 +326,24 @@ void main() {
         vec2 cell = floor(vc * 260.0);
         float sparkle = hash(cell) - 0.5;
         e *= 1.0 + sparkle * 1.6 * clamp(coc * 3.0, 0.0, 1.0);
+    }
+
+    // PROCESY: cechy optyczne nagrania
+    if (uProcess == 1) {
+        // autochrom: obraz oglądany przez warstwę skrobi jest miękki
+        vec3 s0 = lin3(texture(uFrame, toTex(ouv)).rgb) + 1e-4;
+        vec3 s1 = expo(ouv, 1.2) + 1e-4;
+        e *= mix(vec3(1.0), clamp(s1 / s0, vec3(0.2), vec3(5.0)), 0.55);
+    } else if (uProcess == 2) {
+        // trójtaśmowy: rekord zielony jest najostrzejszy (osobna taśma za pryzmatem),
+        // rekordy czerwony i niebieski leżą w bipaku – jeden naświetla się przez drugi, więc są miększe;
+        // do tego niedokładne pasowanie trzech matryc daje kolorowe obwódki
+        vec3 s0 = lin3(texture(uFrame, toTex(ouv)).rgb) + 1e-4;
+        vec2 off = vec2(0.0025 / uAspect, 0.0015) * uRegistration;
+        float rr = expo(ouv + off, 0.9).r + 1e-4;
+        float bb = expo(ouv - off, 0.9).b + 1e-4;
+        e.r *= clamp(rr / s0.r, 0.2, 5.0);
+        e.b *= clamp(bb / s0.b, 0.2, 5.0);
     }
 
     // FLESZ: światło z lampy oddzielone od zastanego (porównanie kadru z błyskiem i bez),
@@ -228,7 +395,7 @@ void main() {
     float bright = max(dot(g, uSpectral) * gain - 0.6, 0.0);
 
     // naświetlenie warstw emulsji
-    e = layers(e) * gain + bright * uGlow * 0.8 * uHalation;
+    e = (uProcess > 0 ? e : layers(e)) * gain + bright * uGlow * 0.8 * uHalation;
 
     // przeterminowana klisza: nierówna czułość emulsji
     if (uExpired > 0.001) {
@@ -251,45 +418,57 @@ void main() {
         e *= 1.0 + (hash(vec2(frameNo, 7.0)) - 0.5) * 0.14;
     }
 
-    // krzywe charakterystyczne warstw (stopa - prosta - ramię) × gradacja papieru
-    float contrast = uContrast * (1.0 - 0.35 * uExpired);
-    vec3 x = log2(max(e, vec3(1e-5)) / 0.18) + uLayerOffset;
-    vec3 y = 1.0 / (1.0 + exp(-contrast * uLayerContrast * x * 0.9));
-    y = clamp((y - uToe) / (0.985 - uToe), 0.0, 1.0);
-
-    // barwniki: nieczyste barwniki, nasycenie, starzenie (kolor cieni i świateł)
-    if (uColorStock > 0.5) {
-        y = clamp(uDyeMix * y, 0.0, 1.0);
-        // nasycenie zależne od barwy (np. mocne czerwienie, stonowane błękity)
-        float l = dot(y, LUMA);
-        vec3 chroma = y - l;
-        vec3 w = abs(chroma);
-        float ws = w.r + w.g + w.b;
-        float hs = ws > 1e-4 ? dot(w / ws, uHueSat) : 1.0;
-        y = clamp(l + chroma * uSaturation * hs, 0.0, 1.0);
-        // blaknięcie barwników: każdy barwnik traci gęstość proporcjonalnie do tego, ile go było,
-        // więc najmocniej przebarwiają się cienie (cyjan -> czerwień, magenta -> zieleń, żółty -> błękit)
-        y = 1.0 - (1.0 - y) * (1.0 - uDyeFade);
-        y = uFadeLift + y * (uHighTint - uFadeLift);
-    }
-
-    // zadymienie przeterminowanej kliszy: szare czernie, przygaszone biele
-    y = mix(y, vec3(0.45), 0.28 * uExpired);
-
-    // ziarno: najsilniejsze w półtonach; w kolorze chmurki barwnika w każdej warstwie osobno
+    // ziarno: wspólny szum dla klisz i procesów
     vec2 gp = vec2(uv.x * uAspect, uv.y) * uGrainSize;
     vec2 seed = vec2(hash(vec2(uTime, 1.3)), hash(vec2(uTime, 9.1))) * 512.0;
     float n = vnoise(gp + seed) * 0.65 + vnoise(gp * 2.3 + seed.yx) * 0.35 - 0.5;
-    vec3 n3 = vec3(n);
-    if (uColorStock > 0.5) {
-        vec3 own = vec3(
-            vnoise(gp * 1.3 + seed + 17.0),
-            vnoise(gp * 1.3 + seed + 41.0),
-            vnoise(gp * 1.3 + seed + 73.0)) - 0.5;
-        n3 = n3 * 0.55 + own * 0.45;
+    vec3 own = vec3(
+        vnoise(gp * 1.3 + seed + 17.0),
+        vnoise(gp * 1.3 + seed + 41.0),
+        vnoise(gp * 1.3 + seed + 73.0)) - 0.5;
+
+    vec3 y;
+    if (uProcess > 0) {
+        // PROCES KOLOROWY: rejestracja -> wywołanie -> barwniki (-> kopiowanie) -> obraz
+        vec3 grain = vec3(n) * 0.6 + own * 0.4;
+        vec3 T;
+        if (uProcess == 1) T = developAutochrome(uv, e, grain);
+        else if (uProcess == 4) T = developNegPos(e, grain);
+        else T = developPositive(e, grain);
+        y = pow(clamp(T, 0.0, 1.0), vec3(1.0 / 2.2));
+        y = mix(y, vec3(0.45), 0.28 * uExpired);
+    } else {
+        // krzywe charakterystyczne warstw (stopa - prosta - ramię) × gradacja papieru
+        float contrast = uContrast * (1.0 - 0.35 * uExpired);
+        vec3 x = log2(max(e, vec3(1e-5)) / 0.18) + uLayerOffset;
+        y = 1.0 / (1.0 + exp(-contrast * uLayerContrast * x * 0.9));
+        y = clamp((y - uToe) / (0.985 - uToe), 0.0, 1.0);
+
+        // barwniki: nieczyste barwniki, nasycenie, starzenie (kolor cieni i świateł)
+        if (uColorStock > 0.5) {
+            y = clamp(uDyeMix * y, 0.0, 1.0);
+            // nasycenie zależne od barwy (np. mocne czerwienie, stonowane błękity)
+            float l = dot(y, LUMA);
+            vec3 chroma = y - l;
+            vec3 w = abs(chroma);
+            float ws = w.r + w.g + w.b;
+            float hs = ws > 1e-4 ? dot(w / ws, uHueSat) : 1.0;
+            y = clamp(l + chroma * uSaturation * hs, 0.0, 1.0);
+            // blaknięcie barwników: każdy barwnik traci gęstość proporcjonalnie do tego, ile go było,
+            // więc najmocniej przebarwiają się cienie (cyjan -> czerwień, magenta -> zieleń, żółty -> błękit)
+            y = 1.0 - (1.0 - y) * (1.0 - uDyeFade);
+            y = uFadeLift + y * (uHighTint - uFadeLift);
+        }
+
+        // zadymienie przeterminowanej kliszy: szare czernie, przygaszone biele
+        y = mix(y, vec3(0.45), 0.28 * uExpired);
+
+        // ziarno: najsilniejsze w półtonach; w kolorze chmurki barwnika w każdej warstwie osobno
+        vec3 n3 = vec3(n);
+        if (uColorStock > 0.5) n3 = n3 * 0.55 + own * 0.45;
+        vec3 amp = uGrain * (0.45 + 2.2 * y * (1.0 - y)) * (1.0 + 0.8 * uExpired);
+        y = clamp(y + n3 * amp * 2.0, 0.0, 1.0);
     }
-    vec3 amp = uGrain * (0.45 + 2.2 * y * (1.0 - y)) * (1.0 + 0.8 * uExpired);
-    y = clamp(y + n3 * amp * 2.0, 0.0, 1.0);
 
     // rysy i kurz na taśmie
     if (uDamage > 0.5) {
@@ -316,7 +495,7 @@ void main() {
         y = mix(y, y * 0.45, max(max(ring1, ring2), splitLine * 0.6));
     }
 
-    fragColor = vec4(clamp(y * uTint, 0.0, 1.0), 1.0);
+    fragColor = vec4(clamp(y * (uProcess > 0 ? vec3(1.0) : uTint), 0.0, 1.0), 1.0);
 }
 """
 }

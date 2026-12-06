@@ -27,6 +27,19 @@ Kolorowa klisza ma trzy warstwy (czułą na czerwień, zieleń i błękit), każ
 
 Kolorowe klisze mają **stały balans bieli**: dzienna pod żarówką daje pomarańczowe zdjęcia, a „T” w słońcu niebieskie, tak jak prawdziwa emulsja. Przytrzymaj nazwę kliszy, żeby wybrać ją z listy.
 
+### Tryb PROCES KOLOROWY
+
+Osobny tryb (przełącznik u góry ekranu), w którym kolor powstaje tak, jak w historycznych procesach: najpierw rejestracja (warstwy albo taśmy czułe na czerwień, zieleń i błękit), potem wywołanie (krzywe charakterystyczne w gęstości), barwniki z ich niechcianym pochłanianiem, a w negatywie jeszcze kopiowanie światłem R, G, B na taśmę pozytywową.
+
+- **Autochrom 1907**: mozaika ziaren skrobi (pomarańczowe, zielone, fioletowe) i sadza w szczelinach, czarno-biała emulsja odwracalna, kolor addytywny.
+- **Trójtaśmowy 1939**: pryzmat i trzy czarno-białe taśmy (czerwona i niebieska w bipaku, więc miększe), matryce, druk barwnikowy i czarny obraz kluczowy. Do tego regulowany błąd pasowania taśm.
+- **Odwracalny 1938**: trzy cienkie warstwy bez sprzęgaczy, barwniki dodawane w wywołaniu, przezrocze o wysokiej gammie i bardzo głębokiej czerni.
+- **Negatyw bez maski 1942**: sprzęgacze w emulsji, nieskorygowane niechciane pochłanianie barwników.
+- **Negatyw z pomarańczową maską 1955**: barwne sprzęgacze kasują niechciane pochłanianie.
+- **Negatyw z maską i DIR 1974**: efekt międzywarstwowy, większe nasycenie.
+
+W Ustawieniach, w sekcji LABORATORIUM: światła kopiarki R/G/B w punktach (1 punkt = 0,025 log E, 12 punktów = 1 przysłona), czas wywołania, pasowanie taśm i wyblaknięcie barwników.
+
 ### Lampy błyskowe z epoki
 
 Dioda telefonu naprawdę błyska, a aplikacja porównuje kadr z błyskiem i bez niego. Wie więc, ile światła dała lampa w każdym miejscu kadru, i przerabia je na lampę z wybranej epoki: z inną barwą i siłą, ostrzejszym spadkiem światła z odległością (tło zapada się w czerń), twardym cieniem za postacią i zgaszonym światłem zastanym.

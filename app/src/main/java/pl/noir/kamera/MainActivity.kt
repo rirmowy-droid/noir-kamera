@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---- flesz
     private lateinit var flashLabel: TextView
+    private lateinit var modeTab: TextView
     @Volatile private var latestSmall: FloatArray? = null
     @Volatile private var smallW = 0
     @Volatile private var smallH = 0
@@ -188,6 +189,8 @@ class MainActivity : AppCompatActivity() {
         flashView = findViewById(R.id.flash)
         btnAdvance = findViewById(R.id.btnAdvance)
         flashLabel = findViewById(R.id.flashLabel)
+        modeTab = findViewById(R.id.modeTab)
+        modeTab.setOnClickListener { toggleLookMode() }
         flashLabel.setOnClickListener {
             params.flashType = (params.flashType + 1) % Flashes.all.size
             onFlashChanged()
@@ -524,12 +527,43 @@ class MainActivity : AppCompatActivity() {
 
     private fun setStock(i: Int) {
         stockIndex = i
-        val s = FilmStocks.all[i]
-        params.stock = s
-        isoValue = s.iso
+        applyLook()
+    }
+
+    /** Zakłada kliszę albo proces barwny – zależnie od trybu – i ustawia ISO oraz balans bieli. */
+    private fun applyLook() {
+        if (params.mode == 1) {
+            val p = ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)]
+            params.stock = p.asStock
+            isoValue = p.iso
+        } else {
+            val s = FilmStocks.all[stockIndex]
+            params.stock = s
+            isoValue = s.iso
+        }
         updateStockLabel()
+        updateModeLabel()
         if (this::flashLabel.isInitialized) updateFlashLabel()
         applyExposure()
+    }
+
+    private fun updateModeLabel() {
+        if (!this::modeTab.isInitialized) return
+        modeTab.text = if (params.mode == 1) "○ KLISZE    ● PROCES KOLOROWY   (dotknij, by przełączyć)"
+        else "● KLISZE    ○ PROCES KOLOROWY   (dotknij, by przełączyć)"
+    }
+
+    private fun toggleLookMode() {
+        if (stockLocked()) return
+        params.mode = 1 - params.mode
+        applyLook()
+        if (params.mode == 1) toast(ColorProcesses.all[params.processIndex].note)
+    }
+
+    private fun loadProcess(i: Int) {
+        params.processIndex = i
+        applyLook()
+        toast(ColorProcesses.all[i].note)
     }
 
     private fun stockLocked(): Boolean {
@@ -542,11 +576,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun changeStockByUser() {
         if (stockLocked()) return
+        if (params.mode == 1) {
+            loadProcess((params.processIndex + 1) % ColorProcesses.all.size)
+            return
+        }
         loadStock((stockIndex + 1) % FilmStocks.all.size)
     }
 
     private fun pickStock() {
         if (stockLocked()) return
+        if (params.mode == 1) {
+            val pn = ColorProcesses.all.map { it.name }.toTypedArray()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Proces barwny")
+                .setSingleChoiceItems(pn, params.processIndex) { d, which ->
+                    loadProcess(which)
+                    d.dismiss()
+                }
+                .show()
+            return
+        }
         val names = FilmStocks.all.map { it.name }.toTypedArray()
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Załóż kliszę")
@@ -574,7 +623,8 @@ class MainActivity : AppCompatActivity() {
             else -> "bez rolki"
         }
         val exp = if (latentExposures > 0) " · ekspozycja ${latentExposures + 1}" else ""
-        stockName.text = "▸ ${s.name} · $frameInfo$exp"
+        val label = if (params.mode == 1) "🎞 " + ColorProcesses.all[params.processIndex].short else "▸ " + s.name
+        stockName.text = "$label · $frameInfo$exp"
         btnAdvance.text = when {
             roll.full -> "Wywołaj rolkę"
             params.manualAdvance && (!advanced || latentExposures > 0) -> "Naciągnij ⟳ !"
@@ -1167,6 +1217,30 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- panel ustawień
 
     private fun buildPanel(panel: LinearLayout) {
+        panel.addView(header("LABORATORIUM (tryb PROCES KOLOROWY)"))
+        addSlider(panel, "Światło kopiarki R (więcej = chłodniej, cyjan)", 1f, 50f, 25f, { "%d pkt".format(it.roundToInt()) }, steps = 49) {
+            params.printerR = it.roundToInt().toFloat()
+        }
+        addSlider(panel, "Światło kopiarki G (więcej = magenta)", 1f, 50f, 25f, { "%d pkt".format(it.roundToInt()) }, steps = 49) {
+            params.printerG = it.roundToInt().toFloat()
+        }
+        addSlider(panel, "Światło kopiarki B (więcej = cieplej, żółć)", 1f, 50f, 25f, { "%d pkt".format(it.roundToInt()) }, steps = 49) {
+            params.printerB = it.roundToInt().toFloat()
+        }
+        addSlider(panel, "Czas wywołania", 0.7f, 1.4f, 1f, {
+            when {
+                it < 0.9f -> "krótszy (miękko)"
+                it > 1.1f -> "dłuższy (kontrastowo)"
+                else -> "normalny"
+            }
+        }) { params.devTime = it }
+        addSlider(panel, "Pasowanie trzech taśm (trójtaśmowy)", 0f, 1f, 0.3f, {
+            if (it < 0.1f) "idealne" else "przesunięcie %d%%".format((it * 100).roundToInt())
+        }) { params.registration = it }
+        addSlider(panel, "Wyblaknięcie barwników po latach", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) {
+            params.procFade = it
+        }
+
         panel.addView(header("CIEMNIA"))
         addSlider(panel, "Gradacja papieru", 0f, 5f, 2f, { "%d (%s)".format(it.roundToInt(), paperName(it.roundToInt())) }, steps = 5) {
             params.paperGrade = it.roundToInt()

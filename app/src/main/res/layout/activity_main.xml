@@ -29,6 +29,14 @@
         android:paddingBottom="10dp">
 
         <TextView
+            android:id="@+id/modeTab"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="2dp"
+            android:textColor="#BBBBBB"
+            android:textSize="13sp" />
+
+        <TextView
             android:id="@+id/stockName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

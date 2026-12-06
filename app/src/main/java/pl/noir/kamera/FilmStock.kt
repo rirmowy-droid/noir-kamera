@@ -258,6 +258,17 @@ class LookParams {
     @Volatile var filmBorder = false        // odbitka z ramką negatywu
     @Volatile var flashType = 0             // indeks w Flashes.all (0 = bez lampy)
 
+    // tryb: 0 = klisze, 1 = proces kolorowy
+    @Volatile var mode = 0
+    @Volatile var processIndex = 0
+    // laboratorium
+    @Volatile var printerR = 25f            // światła kopiarki w punktach (12 punktów = 1 przysłona)
+    @Volatile var printerG = 25f
+    @Volatile var printerB = 25f
+    @Volatile var devTime = 1f              // czas wywołania (mnożnik gammy)
+    @Volatile var registration = 0.3f       // błąd pasowania taśm w procesie trójtaśmowym
+    @Volatile var procFade = 0f             // wyblaknięcie barwników
+
     // fizyka naświetlania (ustawiane przez aparat)
     @Volatile var reciprocityStops = 0f     // utrata czułości przy długich czasach (≤ 0)
     @Volatile var reciprocityContrast = 1f

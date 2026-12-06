@@ -114,7 +114,9 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             "uColorStock", "uCrosstalk", "uLayerContrast", "uLayerOffset", "uDyeMix", "uSaturation",
             "uFadeLift", "uHighTint", "uHalation", "uHueSat", "uDyeFade",
             "uFlashMap", "uFlashOn", "uFlashSynthetic", "uFlashColor", "uFlashPower", "uAmbientKeep",
-            "uFlashFalloff", "uShadowOffset", "uShadowSoft"
+            "uFlashFalloff", "uShadowOffset", "uShadowSoft",
+            "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uMask", "uDIR",
+            "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount"
         )
         uniforms.clear()
         for (n in names) uniforms[n] = GLES30.glGetUniformLocation(program, n)
@@ -344,6 +346,28 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
         GLES30.glUniform3f(u("uHalation"), s.halation[0], s.halation[1], s.halation[2])
         GLES30.glUniform3f(u("uHueSat"), s.hueSat[0], s.hueSat[1], s.hueSat[2])
         GLES30.glUniform3f(u("uDyeFade"), s.dyeFade[0], s.dyeFade[1], s.dyeFade[2])
+
+        // proces kolorowy
+        val proc = if (params.mode == 1) ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)] else null
+        GLES30.glUniform1i(u("uProcess"), proc?.type ?: 0)
+        if (proc != null) {
+            GLES30.glUniformMatrix3fv(u("uSens"), 1, true, proc.sens, 0)
+            GLES30.glUniformMatrix3fv(u("uDyeA"), 1, true, proc.dyeA, 0)
+            GLES30.glUniformMatrix3fv(u("uPrintA"), 1, true, proc.printA, 0)
+            GLES30.glUniform4f(u("uNegCurve"), proc.negCurve[0], proc.negCurve[1], proc.negCurve[2], proc.negCurve[3])
+            GLES30.glUniform4f(u("uPosCurve"), proc.posCurve[0], proc.posCurve[1], proc.posCurve[2], proc.posCurve[3])
+            GLES30.glUniform1f(u("uMask"), proc.mask)
+            GLES30.glUniform1f(u("uDIR"), proc.dir)
+            GLES30.glUniform1f(u("uKeyBlack"), proc.keyBlack)
+            GLES30.glUniform3f(u("uPrinterLights"), params.printerR, params.printerG, params.printerB)
+            GLES30.glUniform1f(u("uDevTime"), params.devTime)
+            GLES30.glUniform1f(u("uRegistration"), params.registration)
+            val f = params.procFade
+            GLES30.glUniform3f(u("uProcFade"), proc.fadeProfile[0] * f, proc.fadeProfile[1] * f, proc.fadeProfile[2] * f)
+            GLES30.glUniform1f(u("uProcGrain"), proc.grain * params.grainMul * 3f)
+            GLES30.glUniform1f(u("uCellCount"), proc.cellCount)
+            GLES30.glUniform3f(u("uHalation"), proc.halation[0], proc.halation[1], proc.halation[2])
+        }
 
         // flesz (tylko przy wywołaniu zdjęcia)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
