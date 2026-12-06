@@ -6,6 +6,9 @@ package pl.noir.kamera
  *   sens  – wiersze = warstwy (R, G, B), kolumny = ile światła czerwonego/zielonego/niebieskiego widzą
  *   dyeA  – wiersze = światło R, G, B, kolumny = barwnik C, M, Y (główne i niechciane pochłanianie)
  * Krzywe: gamma, Dmin, Dmax, czułość (log10 naświetlenia w środku krzywej).
+ * Gamma tu to nachylenie dla samego barwnika; gęstość zmierzona densytometrem jest wyższa, bo
+ * barwniki pochłaniają też "nie swoje" światło. Całość daje kontrast oglądanego obrazu ok. 1,5–1,8
+ * dla przezroczy i kopii kinowych (projekcja w ciemni) i ok. 1,2–1,3 dla odbitki na papierze.
  */
 class ColorProcess(
     val name: String,
@@ -121,7 +124,7 @@ object ColorProcesses {
             ),
             IMBIBITION, IMBIBITION,
             floatArrayOf(0.65f, 0.1f, 2.0f, -0.7f),
-            floatArrayOf(1.6f, 0.05f, 3.8f, 0f),
+            floatArrayOf(1.45f, 0.05f, 3.8f, 0f),
             0f, 0f, 0.25f, 0.025f, 750f, 0.35f,
             floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.05f, 0.05f, 0.05f), 25, false,
             layerGamma = floatArrayOf(1.00f, 1.00f, 1.03f)
@@ -138,7 +141,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES, REVERSAL_DYES,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.8f, 0.12f, 4.2f, 0f),
+            floatArrayOf(1.55f, 0.12f, 4.2f, 0f),
             0f, 0f, 0f, 0.02f, 900f, 0.25f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.10f, 0.05f, 0.15f), 10, false,
             layerGamma = floatArrayOf(1.04f, 1.00f, 0.96f)
@@ -155,7 +158,7 @@ object ColorProcesses {
             ),
             EARLY_NEG, CHROMO_PRINT,
             floatArrayOf(0.65f, 0.15f, 2.0f, -0.8f),
-            floatArrayOf(2.4f, 0.06f, 3.5f, 0f),
+            floatArrayOf(2.0f, 0.06f, 3.5f, 0f),
             0f, 0f, 0f, 0.08f, 460f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 16, false,
             layerGamma = floatArrayOf(0.94f, 1.00f, 1.08f)
@@ -172,7 +175,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.60f, 0.15f, 2.4f, -0.8f),
-            floatArrayOf(2.6f, 0.06f, 4.0f, 0f),
+            floatArrayOf(2.1f, 0.06f, 4.0f, 0f),
             1f, 0f, 0f, 0.07f, 480f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true,
             layerGamma = floatArrayOf(0.97f, 1.00f, 1.04f)
@@ -191,7 +194,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.55f, 0.12f, 4.1f, 0f),
+            floatArrayOf(1.4f, 0.12f, 4.1f, 0f),
             0f, 0f, 0f, 0.015f, 1000f, 0.22f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false,
             layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f)
@@ -208,7 +211,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.60f, 0.18f, 2.5f, -0.8f),
-            floatArrayOf(2.7f, 0.06f, 4.1f, 0f),
+            floatArrayOf(2.2f, 0.06f, 4.1f, 0f),
             1f, 0.10f, 0f, 0.06f, 500f, 0.45f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true,
             layerGamma = floatArrayOf(1.00f, 1.00f, 1.02f)
@@ -225,7 +228,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, PAPER_60S,
             floatArrayOf(0.62f, 0.20f, 2.4f, -0.8f),
-            floatArrayOf(1.9f, 0.08f, 2.4f, 0f),
+            floatArrayOf(1.6f, 0.08f, 2.4f, 0f),
             1f, 0f, 0f, 0.08f, 420f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 80, false,
             layerGamma = floatArrayOf(1.00f, 0.97f, 0.93f)
@@ -259,7 +262,7 @@ object ColorProcesses {
             ),
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.6f, 0.15f, 3.8f, 0f),
+            floatArrayOf(1.45f, 0.15f, 3.8f, 0f),
             0f, 0f, 0f, 0.045f, 600f, 0.30f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false,
             layerGamma = floatArrayOf(0.97f, 1.00f, 1.05f)
@@ -276,7 +279,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.55f, 0.12f, 4.1f, 0f),
+            floatArrayOf(1.4f, 0.12f, 4.1f, 0f),
             0f, 0f, 0f, 0.015f, 1000f, 0.22f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 40, true,
             layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f),
@@ -294,7 +297,7 @@ object ColorProcesses {
             ),
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.7f, 0.12f, 4.0f, 0f),
+            floatArrayOf(1.5f, 0.12f, 4.0f, 0f),
             0f, 0f, 0f, 0.025f, 850f, 0.25f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 64, false,
             layerGamma = floatArrayOf(1.03f, 1.00f, 0.97f)
@@ -311,7 +314,7 @@ object ColorProcesses {
             ),
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.55f, 0.14f, 3.7f, 0f),
+            floatArrayOf(1.4f, 0.14f, 3.7f, 0f),
             0f, 0f, 0f, 0.04f, 600f, 0.30f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.5f, 0.2f, 0.3f), 50, false
         ),
@@ -327,7 +330,7 @@ object ColorProcesses {
             ),
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
-            floatArrayOf(1.45f, 0.18f, 3.4f, 0f),
+            floatArrayOf(1.3f, 0.18f, 3.4f, 0f),
             0f, 0f, 0f, 0.07f, 420f, 0.35f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 160, false,
             layerGamma = floatArrayOf(0.96f, 1.00f, 1.06f)
@@ -344,7 +347,7 @@ object ColorProcesses {
             ),
             CHROMO_NEG, CHROMO_PRINT,
             floatArrayOf(0.62f, 0.20f, 2.6f, -0.8f),
-            floatArrayOf(2.8f, 0.06f, 4.2f, 0f),
+            floatArrayOf(2.25f, 0.06f, 4.2f, 0f),
             1f, 0.35f, 0f, 0.08f, 460f, 0.55f,
             floatArrayOf(1f, 0.35f, 0.2f), floatArrayOf(0.6f, 0.1f, 0.4f), 100, true
         )

@@ -195,10 +195,25 @@ vec3 optical(vec2 uv, out float coc) {
 
 // ---------------------------------------------------------------- PROCESY BARWNE
 
-// krzywa charakterystyczna: gęstość w funkcji log10 naświetlenia (nachylenie w środku = gamma)
+// krzywa charakterystyczna: gęstość w funkcji log10 naświetlenia.
+// Długa prosta o nachyleniu gamma (c.x) przez cały użyteczny zakres, krótka stopa przy Dmin
+// i ramię przy Dmax – jak na arkuszach danych klisz. (Logistyczna "S" spłaszczała środek
+// i ściskała światła, przez co obraz był za miękki w porównaniu z prawdziwym przezroczem.)
+float softPlus(float x, float k) {
+    return max(x, 0.0) + k * log(1.0 + exp(-abs(x) / k));
+}
+float softPlusInv(float y, float k) {
+    float yy = max(y, 1e-4);
+    return yy + k * log(max(1.0 - exp(-yy / k), 1e-7));
+}
+float toeWidth(vec4 c) { return max(0.12, 0.08 * c.x); }
+const float SHOULDER = 0.35;
+
 float hd(float lg, vec4 c) {
-    float x = 4.0 * c.x * (lg - c.w) / max(c.z - c.y, 0.01);
-    return c.y + (c.z - c.y) / (1.0 + exp(-x));
+    float mid = 0.5 * (c.y + c.z);
+    float lin = mid + c.x * (lg - c.w);
+    float d = c.y + softPlus(lin - c.y, toeWidth(c));
+    return c.z - softPlus(c.z - d, SHOULDER);
 }
 
 vec3 hd3(vec3 lg, vec4 c) {
@@ -217,8 +232,10 @@ vec3 hd3g(vec3 lg, vec4 c, vec3 g) {
 
 // log10 naświetlenia, przy którym krzywa daje gęstość t
 float hdInv(float t, vec4 c) {
-    float tt = clamp(t, c.y + 0.01, c.z - 0.01);
-    return c.w + log((tt - c.y) / (c.z - tt)) * (c.z - c.y) / (4.0 * c.x);
+    float tt = clamp(t, c.y + 0.005, c.z - 0.005);
+    float d = c.z - softPlusInv(c.z - tt, SHOULDER);
+    float lin = c.y + softPlusInv(d - c.y, toeWidth(c));
+    return c.w + (lin - 0.5 * (c.y + c.z)) / c.x;
 }
 
 vec3 log10v(vec3 v) {
