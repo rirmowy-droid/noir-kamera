@@ -88,7 +88,7 @@ uniform mat3 uDyeA;            // barwniki negatywu: kolumny C, M, Y -> gęstoś
 uniform mat3 uPrintA;          // barwniki obrazu końcowego (odbitka / przezrocze / druk)
 uniform vec4 uNegCurve;        // krzywa negatywu: gamma, Dmin, Dmax, czułość (log10 E)
 uniform vec4 uPosCurve;        // krzywa pozytywu / odwracalna: gamma, Dmin, Dmax, -
-uniform float uMask;           // pomarańczowa maska barwnych sprzęgaczy (0..1)
+uniform float uOrangeMask;     // pomarańczowa maska barwnych sprzęgaczy (0..1)
 uniform float uDIR;            // efekt międzywarstwowy sprzęgaczy DIR
 uniform float uKeyBlack;       // czarny obraz kluczowy (druk barwnikowy)
 uniform vec3 uPrinterLights;   // światła kopiarki R, G, B w punktach (25 = normalnie)
@@ -212,11 +212,11 @@ vec3 developNegPos(vec3 L, vec3 grain) {
     float mean = (dye.r + dye.g + dye.b) / 3.0;
     dye += uDIR * (dye - mean);
     dye += grain * uProcGrain * (0.25 + 0.5 * dye);
-    vec3 negD = uDyeA * dye + uMask * (off * (vec3(nc.z) - dye));
+    vec3 negD = uDyeA * dye + uOrangeMask * (off * (vec3(nc.z) - dye));
 
     // automatyczne wyważenie laboratorium: szara karta 18% daje neutralną szarość przy świetle 25-25-25
     vec3 gDye = hd3(log10v(uSens * vec3(0.18)), nc);
-    vec3 gNeg = uDyeA * gDye + uMask * (off * (vec3(nc.z) - gDye));
+    vec3 gNeg = uDyeA * gDye + uOrangeMask * (off * (vec3(nc.z) - gDye));
     vec3 target = greyDyes();
     vec3 lgGrey = vec3(hdInv(target.r, pc), hdInv(target.g, pc), hdInv(target.b, pc));
     vec3 lights = (uPrinterLights - 25.0) * 0.025;   // 1 punkt = 0,025 log E, 12 punktów = 1 przysłona

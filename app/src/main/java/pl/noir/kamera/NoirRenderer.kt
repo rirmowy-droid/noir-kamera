@@ -115,7 +115,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             "uFadeLift", "uHighTint", "uHalation", "uHueSat", "uDyeFade",
             "uFlashMap", "uFlashOn", "uFlashSynthetic", "uFlashColor", "uFlashPower", "uAmbientKeep",
             "uFlashFalloff", "uShadowOffset", "uShadowSoft",
-            "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uMask", "uDIR",
+            "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uOrangeMask", "uDIR",
             "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount"
         )
         uniforms.clear()
@@ -356,7 +356,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             GLES30.glUniformMatrix3fv(u("uPrintA"), 1, true, proc.printA, 0)
             GLES30.glUniform4f(u("uNegCurve"), proc.negCurve[0], proc.negCurve[1], proc.negCurve[2], proc.negCurve[3])
             GLES30.glUniform4f(u("uPosCurve"), proc.posCurve[0], proc.posCurve[1], proc.posCurve[2], proc.posCurve[3])
-            GLES30.glUniform1f(u("uMask"), proc.mask)
+            GLES30.glUniform1f(u("uOrangeMask"), proc.mask)
             GLES30.glUniform1f(u("uDIR"), proc.dir)
             GLES30.glUniform1f(u("uKeyBlack"), proc.keyBlack)
             GLES30.glUniform3f(u("uPrinterLights"), params.printerR, params.printerG, params.printerB)
