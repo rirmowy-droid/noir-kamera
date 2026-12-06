@@ -11,7 +11,7 @@ class ColorProcess(
     val name: String,
     val short: String,
     val note: String,
-    val type: Int,                 // 1 autochrom, 2 trójtaśmowy, 3 odwracalny, 4 negatyw–pozytyw
+    val type: Int,                 // 1 autochrom, 2 trójtaśmowy, 3 odwracalny, 4 negatyw–pozytyw, 5 dyfuzyjny
     val sens: FloatArray,
     val dyeA: FloatArray,
     val printA: FloatArray,
@@ -68,6 +68,27 @@ object ColorProcesses {
         1.00f, 0.12f, 0.02f,
         0.35f, 1.00f, 0.12f,
         0.18f, 0.42f, 1.00f
+    )
+
+    // barwniki chromogenicznego papieru fotograficznego lat 60.
+    private val PAPER_60S = floatArrayOf(
+        1.00f, 0.12f, 0.03f,
+        0.28f, 1.00f, 0.10f,
+        0.12f, 0.32f, 1.00f
+    )
+
+    // barwniki-wywoływacze odbitki błyskawicznej: słabsza magenta, więc błękity uciekają w zieleń
+    private val DYE_DEVELOPERS = floatArrayOf(
+        1.00f, 0.10f, 0.03f,
+        0.30f, 0.85f, 0.10f,
+        0.15f, 0.40f, 0.95f
+    )
+
+    // barwniki przezrocza II generacji – czystsze
+    private val REVERSAL_DYES_II = floatArrayOf(
+        1.00f, 0.05f, 0.00f,
+        0.18f, 1.00f, 0.05f,
+        0.08f, 0.22f, 1.00f
     )
 
     private fun diag(r: Float, g: Float, b: Float) = floatArrayOf(r, 0f, 0f, 0f, g, 0f, 0f, 0f, b)
@@ -149,6 +170,88 @@ object ColorProcesses {
             floatArrayOf(2.6f, 0.06f, 3.4f, 0f),
             1f, 0f, 0f, 0.07f, 480f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true
+        ),
+
+        // ------------------------------------------------------------ LATA 60.
+        ColorProcess(
+            "Odwracalny wielowarstwowy II 1961 · ISO 25",
+            "Odwracalny II 1961",
+            "Druga generacja przezrocza z barwnikami dodawanymi w wywołaniu: cieńsza emulsja – ostrzej i mniej rozproszenia, łagodniejsza gradacja bez utraty nasycenia, lepsze barwy jasne i pastelowe, prawie zero ziarna, barwniki niemal nie blakną.",
+            3,
+            floatArrayOf(
+                0.93f, 0.07f, 0.00f,
+                0.05f, 0.90f, 0.05f,
+                0.00f, 0.06f, 0.94f
+            ),
+            REVERSAL_DYES_II, REVERSAL_DYES_II,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.55f, 0.12f, 3.5f, 0f),
+            0f, 0f, 0f, 0.015f, 1000f, 0.22f,
+            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false
+        ),
+        ColorProcess(
+            "Negatyw kinowy 1962 · maska · do żarówki",
+            "Negatyw kinowy 1962",
+            "Nowa generacja negatywu kinowego i taśmy kopiowej: lepsze odwzorowanie barw i mniejsze ziarno. Pomarańczowa maska, lekki efekt międzywarstwowy, kopiowanie na taśmę o wysokiej gammie.",
+            4,
+            floatArrayOf(
+                0.93f, 0.07f, 0.00f,
+                0.05f, 0.90f, 0.05f,
+                0.00f, 0.08f, 0.92f
+            ),
+            CHROMO_NEG, CHROMO_PRINT,
+            floatArrayOf(0.60f, 0.18f, 2.5f, -0.8f),
+            floatArrayOf(2.7f, 0.06f, 3.5f, 0f),
+            1f, 0.10f, 0f, 0.06f, 500f, 0.45f,
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true
+        ),
+        ColorProcess(
+            "Negatyw amatorski 1963 + odbitka na papierze",
+            "Negatyw + papier 1963",
+            "Rodzinne zdjęcia z lat 60.: maskowany negatyw z małego formatu (więcej ziarna) kopiowany w zakładzie na kolorowy papier. Odbitka odbiciowa ma niższą głębię czerni niż taśma do projekcji, a jej barwniki z czasem blakną w czerwień.",
+            4,
+            floatArrayOf(
+                0.92f, 0.08f, 0.00f,
+                0.06f, 0.88f, 0.06f,
+                0.00f, 0.10f, 0.90f
+            ),
+            CHROMO_NEG, PAPER_60S,
+            floatArrayOf(0.62f, 0.20f, 2.4f, -0.8f),
+            floatArrayOf(1.9f, 0.08f, 2.1f, 0f),
+            1f, 0f, 0f, 0.08f, 420f, 0.40f,
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 64, false
+        ),
+        ColorProcess(
+            "Błyskawiczny dyfuzyjny 1963 · odbitka odrywana",
+            "Błyskawiczny 1963",
+            "Trzy warstwy światłoczułe, każda z warstwą barwnika-wywoływacza. Po wyciągnięciu z aparatu odczynnik rozlewa się między negatyw a arkusz, a barwniki tam, gdzie nie zatrzymało ich srebro, wędrują na odbitkę. Miękko, niski kontrast, błękity wpadające w zieleń, biały margines.",
+            5,
+            floatArrayOf(
+                0.88f, 0.12f, 0.00f,
+                0.08f, 0.84f, 0.08f,
+                0.02f, 0.12f, 0.86f
+            ),
+            DYE_DEVELOPERS, DYE_DEVELOPERS,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.2f, 0.08f, 1.9f, 0f),
+            0f, 0f, 0f, 0.01f, 600f, 0.30f,
+            floatArrayOf(1f, 0.8f, 0.7f), floatArrayOf(0.05f, 0.4f, 0.5f), 75, false
+        ),
+        ColorProcess(
+            "Odwracalny ze sprzęgaczami 1966 · ISO 64",
+            "Odwracalny E-4 1966",
+            "Przezrocze ze sprzęgaczami w emulsji, wywoływane szybciej i w wyższej temperaturze. Barwniki mniej czyste niż w przezroczu z barwnikami dodawanymi w wywołaniu, chłodny, niebieskawy odcień w cieniu i pod pochmurnym niebem, wyraźniejsze ziarno i skłonność do blaknięcia w czerwień.",
+            3,
+            floatArrayOf(
+                0.92f, 0.08f, 0.00f,
+                0.05f, 0.90f, 0.05f,
+                0.00f, 0.06f, 1.02f
+            ),
+            CHROMO_PRINT, CHROMO_PRINT,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.6f, 0.15f, 3.2f, 0f),
+            0f, 0f, 0f, 0.045f, 600f, 0.30f,
+            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false
         ),
         ColorProcess(
             "Negatyw z maską i DIR 1974 · 100T",

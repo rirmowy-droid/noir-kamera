@@ -36,6 +36,11 @@ Osobny tryb (przełącznik u góry ekranu), w którym kolor powstaje tak, jak w 
 - **Odwracalny 1938**: trzy cienkie warstwy bez sprzęgaczy, barwniki dodawane w wywołaniu, przezrocze o wysokiej gammie i bardzo głębokiej czerni.
 - **Negatyw bez maski 1942**: sprzęgacze w emulsji, nieskorygowane niechciane pochłanianie barwników.
 - **Negatyw z pomarańczową maską 1955**: barwne sprzęgacze kasują niechciane pochłanianie.
+- **Odwracalny II 1961**: cieńsza emulsja, ostrzej, łagodniejsza gradacja, lepsze pastele, ISO 25.
+- **Negatyw kinowy 1962**: nowa generacja negatywu i taśmy kopiowej, lepsze barwy, mniejsze ziarno.
+- **Negatyw + papier 1963**: rodzinne odbitki z lat 60. na kolorowym papierze (niższa głębia czerni, blaknięcie w czerwień).
+- **Błyskawiczny 1963**: dyfuzja barwników-wywoływaczy na arkusz odbiorczy, miękko, niski kontrast, biały margines odbitki odrywanej.
+- **Odwracalny E-4 1966**: przezrocze ze sprzęgaczami, chłodne, z wyraźniejszym ziarnem.
 - **Negatyw z maską i DIR 1974**: efekt międzywarstwowy, większe nasycenie.
 
 W Ustawieniach, w sekcji LABORATORIUM: światła kopiarki R/G/B w punktach (1 punkt = 0,025 log E, 12 punktów = 1 przysłona), czas wywołania, pasowanie taśm i wyblaknięcie barwników.

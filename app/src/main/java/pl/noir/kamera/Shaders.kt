@@ -81,7 +81,8 @@ uniform float uShadowSoft;
 
 // ---- PROCESY BARWNE (tryb "proces kolorowy")
 uniform int uProcess;          // 0 = klisze, 1 = autochrom, 2 = trójtaśmowy + druk barwnikowy,
-                               // 3 = odwracalny wielowarstwowy, 4 = negatyw–pozytyw
+                               // 3 = odwracalny wielowarstwowy, 4 = negatyw–pozytyw,
+                               // 5 = błyskawiczny dyfuzyjny
 uniform mat3 uSens;            // czułość warstw / rekordów (wiersze) na czerwień, zieleń, błękit sceny
 uniform mat3 uDyeA;            // barwniki negatywu: kolumny C, M, Y -> gęstość dla światła R, G, B
 uniform mat3 uPrintA;          // barwniki obrazu końcowego (odbitka / przezrocze / druk)
@@ -344,6 +345,14 @@ void main() {
         float bb = expo(ouv - off, 0.9).b + 1e-4;
         e.r *= clamp(rr / s0.r, 0.2, 5.0);
         e.b *= clamp(bb / s0.b, 0.2, 5.0);
+    } else if (uProcess == 5) {
+        // błyskawiczny dyfuzyjny: barwniki-wywoływacze wędrują z negatywu do arkusza odbiorczego,
+        // więc obraz się "rozlewa" – najbardziej barwnik z najgłębszej warstwy (cyjan, rekord czerwony)
+        vec3 s0 = lin3(texture(uFrame, toTex(ouv)).rgb) + 1e-4;
+        vec3 sr = expo(ouv, 1.7) + 1e-4;
+        vec3 sg = expo(ouv, 1.3) + 1e-4;
+        vec3 sb = expo(ouv, 1.0) + 1e-4;
+        e *= clamp(vec3(sr.r / s0.r, sg.g / s0.g, sb.b / s0.b), vec3(0.2), vec3(5.0));
     }
 
     // FLESZ: światło z lampy oddzielone od zastanego (porównanie kadru z błyskiem i bez),
@@ -435,6 +444,14 @@ void main() {
         if (uProcess == 1) T = developAutochrome(uv, e, grain);
         else if (uProcess == 4) T = developNegPos(e, grain);
         else T = developPositive(e, grain);
+        if (uProcess == 5) {
+            // odbitka odrywana: biały margines z nierówną krawędzią rozprowadzonego odczynnika
+            vec2 q = min(uv, 1.0 - uv) * vec2(uAspect, 1.0);
+            float edge = min(q.x, q.y);
+            float wob = (vnoise(uv * 18.0 + 3.0) - 0.5) * 0.012;
+            float inside = smoothstep(0.025 + wob, 0.032 + wob, edge);
+            T = mix(vec3(0.93, 0.92, 0.88), T, inside);
+        }
         y = pow(clamp(T, 0.0, 1.0), vec3(1.0 / 2.2));
         y = mix(y, vec3(0.45), 0.28 * uExpired);
     } else {
