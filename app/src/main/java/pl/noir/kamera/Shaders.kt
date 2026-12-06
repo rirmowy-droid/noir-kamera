@@ -58,6 +58,9 @@ uniform vec3 uTint;
 uniform float uViewfinder;
 uniform vec3 uBalance;         // balans barwny kliszy względem światła dziennego (klisze "T")
 uniform float uFlare;          // odblaski obiektywu bez powłok
+uniform vec3 uFilter;          // filtr na obiektywie (barwa i strata światła)
+uniform float uCA;             // aberracja chromatyczna (poprzeczna)
+uniform vec3 uLayerGammaP;     // proces: mnożnik gammy każdej warstwy (color crossover)
 
 uniform float uColorStock;
 uniform mat3 uCrosstalk;
@@ -202,6 +205,16 @@ vec3 hd3(vec3 lg, vec4 c) {
     return vec3(hd(lg.r, c), hd(lg.g, c), hd(lg.b, c));
 }
 
+// każda warstwa ma własne nachylenie krzywej: szarość jest neutralna tylko przy jednej
+// ekspozycji, a w cieniach i światłach pojawia się różna dominanta (color crossover)
+vec4 gm(vec4 c, float g) {
+    return vec4(c.x * g, c.yzw);
+}
+
+vec3 hd3g(vec3 lg, vec4 c, vec3 g) {
+    return vec3(hd(lg.r, gm(c, g.r)), hd(lg.g, gm(c, g.g)), hd(lg.b, gm(c, g.b)));
+}
+
 // log10 naświetlenia, przy którym krzywa daje gęstość t
 float hdInv(float t, vec4 c) {
     float tt = clamp(t, c.y + 0.01, c.z - 0.01);
@@ -236,14 +249,14 @@ vec3 developNegPos(vec3 L, vec3 grain) {
         vec3(uDyeA[1].x, 0.0, uDyeA[1].z),
         vec3(0.0));
 
-    vec3 dye = hd3(log10v(uSens * L), nc);
+    vec3 dye = hd3g(log10v(uSens * L), nc, uLayerGammaP);
     float mean = (dye.r + dye.g + dye.b) / 3.0;
     dye += uDIR * (dye - mean);
     dye += grain * uProcGrain * (0.25 + 0.5 * dye);
     vec3 negD = uDyeA * dye + uOrangeMask * (off * (vec3(nc.z) - dye));
 
     // automatyczne wyważenie laboratorium: szara karta 18% daje neutralną szarość przy świetle 25-25-25
-    vec3 gDye = hd3(log10v(uSens * vec3(0.18)), nc);
+    vec3 gDye = hd3g(log10v(uSens * vec3(0.18)), nc, uLayerGammaP);
     vec3 gNeg = uDyeA * gDye + uOrangeMask * (off * (vec3(nc.z) - gDye));
     vec3 target = greyDyes();
     vec3 lgGrey = vec3(hdInv(target.r, pc), hdInv(target.g, pc), hdInv(target.b, pc));
@@ -266,11 +279,11 @@ vec3 developPositive(vec3 L, vec3 grain) {
     vec3 target = greyDyes();
     // pozycja szarej karty na krzywej odwróconej: barwnik = Dmin + Dmax - krzywa
     vec3 lgGrey = vec3(
-        hdInv(rc.y + rc.z - target.r, rc),
-        hdInv(rc.y + rc.z - target.g, rc),
-        hdInv(rc.y + rc.z - target.b, rc));
+        hdInv(rc.y + rc.z - target.r, gm(rc, uLayerGammaP.r)),
+        hdInv(rc.y + rc.z - target.g, gm(rc, uLayerGammaP.g)),
+        hdInv(rc.y + rc.z - target.b, gm(rc, uLayerGammaP.b)));
     vec3 lg = log10v(uSens * L) - log10v(uSens * vec3(0.18)) + lgGrey;
-    vec3 dye = vec3(rc.y + rc.z) - hd3(lg, rc);
+    vec3 dye = vec3(rc.y + rc.z) - hd3g(lg, rc, uLayerGammaP);
     dye += grain * uProcGrain * (0.2 + 0.3 * dye);
     dye = max(dye, vec3(0.0)) * (1.0 - uProcFade);
     vec3 D = uPrintA * dye;
@@ -350,6 +363,18 @@ void main() {
     float coc;
     vec3 e = optical(ouv, coc);
 
+    // aberracja chromatyczna: czerwień i błękit ogniskują się w nieco innej skali,
+    // więc ku brzegom kadru kontrastowe krawędzie dostają kolorowe obwódki
+    if (uCA > 0.001) {
+        vec2 dc = ouv - 0.5;
+        float k = uCA * 0.006;
+        vec3 c0 = lin3(texture(uFrame, toTex(ouv)).rgb) + 1e-4;
+        float cr = lin3(texture(uFrame, toTex(clamp(0.5 + dc * (1.0 + k), 0.0, 1.0))).rgb).r + 1e-4;
+        float cb = lin3(texture(uFrame, toTex(clamp(0.5 + dc * (1.0 - k), 0.0, 1.0))).rgb).b + 1e-4;
+        e.r *= clamp(cr / c0.r, 0.2, 5.0);
+        e.b *= clamp(cb / c0.b, 0.2, 5.0);
+    }
+
     // telefon nie odszumia już obrazu: szum matrycy w głębokich cieniach wygładzamy –
     // emulsja i tak nie zapisuje tam drobnego detalu, a cyfrowy szum zdradzałby telefon
     {
@@ -367,6 +392,8 @@ void main() {
     // balans barwny emulsji: telefon zapisuje prawdziwą barwę światła (stały balans dzienny),
     // a klisza do żarówki ma inną czułość na niebieski i czerwony
     e *= uBalance;
+    // filtr na obiektywie: zmienia barwę światła i zabiera jego część
+    e *= uFilter;
 
     // pierścień mikropryzmatów: migocze, gdy obraz jest nieostry
     if (uViewfinder > 0.5 && vr >= splitR && vr < prismR) {
@@ -469,6 +496,9 @@ void main() {
             + max(eT - avg, vec3(0.0)) * exp(-uv.y * 5.0)
             + max(eB - avg, vec3(0.0)) * exp(-(1.0 - uv.y) * 5.0);
         e += (avg * 0.05 + dirGlow * 0.35) * uFlare * uBalance;
+        // duch: odbicie jasnego źródła między soczewkami, po drugiej stronie środka kadru
+        vec3 gs = expo(0.5 - (uv - 0.5) * 0.75, uBloomLod);
+        e += vec3(1.0, 0.95, 0.85) * smoothstep(0.6, 0.95, max(max(gs.r, gs.g), gs.b)) * 0.05 * uFlare;
     }
 
     // naświetlenie warstw emulsji

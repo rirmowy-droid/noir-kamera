@@ -117,7 +117,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             "uFlashFalloff", "uShadowOffset", "uShadowSoft",
             "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uOrangeMask", "uDIR",
             "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount",
-            "uBalance", "uFlare"
+            "uBalance", "uFlare", "uFilter", "uCA", "uLayerGammaP"
         )
         uniforms.clear()
         for (n in names) uniforms[n] = GLES30.glGetUniformLocation(program, n)
@@ -346,15 +346,30 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
         GLES30.glUniform3f(u("uHighTint"), s.highTint[0], s.highTint[1], s.highTint[2])
         GLES30.glUniform3f(u("uHalation"), s.halation[0], s.halation[1], s.halation[2])
         GLES30.glUniform3f(u("uHueSat"), s.hueSat[0], s.hueSat[1], s.hueSat[2])
-        GLES30.glUniform3f(u("uDyeFade"), s.dyeFade[0], s.dyeFade[1], s.dyeFade[2])
+        // starzenie jako osobna opcja (także dla klisz): typowy profil odbitek chromogenicznych
+        val pf = params.procFade
+        GLES30.glUniform3f(
+            u("uDyeFade"),
+            (s.dyeFade[0] + 0.55f * pf).coerceAtMost(0.95f),
+            (s.dyeFade[1] + 0.10f * pf).coerceAtMost(0.95f),
+            (s.dyeFade[2] + 0.40f * pf).coerceAtMost(0.95f)
+        )
 
         // balans emulsji: aparat nagrywa ze stałym balansem dziennym, klisza "T" przesuwa go do 3200 K
-        if (s.color && s.tungsten && params.fixedWhiteBalance) {
+        val bal = s.balance
+        if (s.color && params.fixedWhiteBalance && bal != null) {
+            GLES30.glUniform3f(u("uBalance"), bal[0], bal[1], bal[2])
+        } else if (s.color && s.tungsten && params.fixedWhiteBalance) {
             GLES30.glUniform3f(u("uBalance"), 0.77f, 1.01f, 1.59f)
         } else {
             GLES30.glUniform3f(u("uBalance"), 1f, 1f, 1f)
         }
         GLES30.glUniform1f(u("uFlare"), params.flare)
+        GLES30.glUniform1f(u("uCA"), params.ca)
+        // filtr: w automacie światłomierz przez obiektyw nadrabia stratę światła, w trybie KLISZA nie
+        val lf = LensFilters.all[params.filterIndex.coerceIn(0, LensFilters.all.size - 1)]
+        val comp = if (params.manualExposure) 1f else 1f / lf.luma
+        GLES30.glUniform3f(u("uFilter"), lf.transmit[0] * comp, lf.transmit[1] * comp, lf.transmit[2] * comp)
 
         // proces kolorowy
         val proc = if (params.mode == 1) ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)] else null
@@ -375,6 +390,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             GLES30.glUniform3f(u("uProcFade"), proc.fadeProfile[0] * f, proc.fadeProfile[1] * f, proc.fadeProfile[2] * f)
             GLES30.glUniform1f(u("uProcGrain"), proc.grain * params.grainMul * 3f)
             GLES30.glUniform1f(u("uCellCount"), proc.cellCount)
+            GLES30.glUniform3f(u("uLayerGammaP"), proc.layerGamma[0], proc.layerGamma[1], proc.layerGamma[2])
             GLES30.glUniform3f(u("uHalation"), proc.halation[0], proc.halation[1], proc.halation[2])
         }
 

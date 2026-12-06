@@ -47,7 +47,8 @@ class FilmStock(
     val halation: FloatArray = ONES,
     val tungsten: Boolean = false,
     val hueSat: FloatArray = ONES,   // nasycenie czerwieni / zieleni / błękitów
-    val dyeFade: FloatArray = ZEROS  // utrata barwnika: cyjan, magenta, żółty (0..1)
+    val dyeFade: FloatArray = ZEROS, // utrata barwnika: cyjan, magenta, żółty (0..1)
+    val balance: FloatArray? = null  // własny balans emulsji względem 5500 K (np. typ A 3400 K)
 )
 
 private val ID3 = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
@@ -169,10 +170,11 @@ object FilmStocks {
             halation = floatArrayOf(1.0f, 0.5f, 0.3f)
         ),
 
+        // UWAGA: interpretacja oparta na dzisiejszych reedycjach, nie na kartach technicznych z epoki.
         // klisza zza żelaznej kurtyny (na bazie dawnej technologii Agfy): stonowana paleta,
         // niski kontrast, turkusowo-zielony nalot, "jakby dwa kolory", wyraźne ziarno
         FilmStock(
-            "Kolor · Wschodni 1971 · ISO 50",
+            "Kolor · Wschodni 1971 · ISO 50 (interpretacja)",
             LUMA, 0.90f, 0.02f, 0.11f, 420f, 0.40f, 0.40f, NEUTRAL, 50,
             color = true,
             crosstalk = floatArrayOf(
@@ -208,19 +210,17 @@ object FilmStocks {
             tungsten = true
         ),
 
-        // odbitka chromogeniczna z lat 70. po latach: barwnik cyjanowy wyblakł najbardziej,
-        // potem żółty, magenta przetrwała – obraz idzie w czerwień i róż, najmocniej w cieniach,
-        // a w światłach ginie detal
+        // świeża odbitka chromogeniczna z lat 70. – starzenie (blaknięcie cyjanu i żółci, różowienie)
+        // jest osobnym suwakiem "Wyblaknięcie barwników po latach", a nie cechą kliszy
         FilmStock(
-            "Kolor · Wyblakła odbitka 1974 · ISO 100",
+            "Kolor · Odbitka 1974 · ISO 100",
             LUMA, 1.00f, 0.03f, 0.08f, 480f, 0.40f, 0.40f, NEUTRAL, 100,
             color = true,
-            layerOffset = floatArrayOf(0.05f, 0.0f, 0.0f),
-            saturation = 0.90f,
+            layerOffset = floatArrayOf(0.03f, 0.0f, 0.0f),
+            saturation = 0.95f,
             hueSat = floatArrayOf(1.10f, 0.95f, 0.90f),
-            dyeFade = floatArrayOf(0.55f, 0.10f, 0.40f),
-            fadeLift = floatArrayOf(0.03f, 0.01f, 0.02f),
-            highTint = floatArrayOf(1.0f, 0.97f, 0.95f),
+            fadeLift = floatArrayOf(0.01f, 0.005f, 0.01f),
+            highTint = floatArrayOf(1.0f, 0.98f, 0.95f),
             halation = floatArrayOf(1.0f, 0.6f, 0.5f)
         )
     )
@@ -240,6 +240,9 @@ class LookParams {
     @Volatile var fixedWhiteBalance = true  // kolorowa klisza ma stały balans bieli (dzień / żarówka)
     @Volatile var rawLight = true           // bez obróbki telefonu: liniowa krzywa, bez wyostrzania i odszumiania
     @Volatile var flare = 0.35f             // odblaski obiektywu bez powłok
+    @Volatile var ca = 0.3f                 // aberracja chromatyczna
+    @Volatile var filterIndex = 0           // filtr na obiektywie (LensFilters.all)
+    @Volatile var manualExposure = false    // tryb KLISZA: filtr NIE jest kompensowany przez automat
 
     // ciemnia
     @Volatile var paperGrade = 2            // 0 (miękki) … 5 (bardzo twardy)

@@ -338,6 +338,7 @@ class MainActivity : AppCompatActivity() {
         val opts = CaptureRequestOptions.Builder()
         var custom = false
         val manual = manualMode && manualSupported
+        params.manualExposure = manual
         if (manual) {
             val iso = isoRange?.clamp(isoValue) ?: isoValue
             val exp = expRange?.clamp(shutterNs[shutterIndex]) ?: shutterNs[shutterIndex]
@@ -891,13 +892,16 @@ class MainActivity : AppCompatActivity() {
         } else if (isBulb()) {
             "Tryb B: trzymaj spust tak długo, jak ma trwać naświetlanie"
         } else if (manualMode) {
+            val evF = ev + LensFilters.all[params.filterIndex].ev + params.reciprocityStops
             val arrow = when {
-                ev > 0.7f -> "▲ prześwietlone – krótszy czas"
-                ev < -0.7f -> "▼ niedoświetlone – dłuższy czas"
+                evF > 0.7f -> "▲ prześwietlone – krótszy czas"
+                evF < -0.7f -> "▼ niedoświetlone – dłuższy czas"
                 else -> "● w punkt"
             }
             val rec = if (params.reciprocityStops < -0.05f) "  ·  Schwarzschild %.1f EV".format(params.reciprocityStops) else ""
-            "Światłomierz: %+.1f EV   %s%s".format(ev, arrow, rec)
+            val lf = LensFilters.all[params.filterIndex]
+            val fl = if (params.filterIndex > 0) "  ·  filtr %s %.1f EV".format(lf.name.substringBefore(' '), lf.ev) else ""
+            "Światłomierz: %+.1f EV   %s%s%s".format(ev, arrow, rec, fl)
         } else {
             "Automat dobiera światło · w trybie KLISZA naświetlasz sam"
         }
@@ -1268,7 +1272,7 @@ class MainActivity : AppCompatActivity() {
         addSlider(panel, "Pasowanie trzech taśm (trójtaśmowy)", 0f, 1f, 0.3f, {
             if (it < 0.1f) "idealne" else "przesunięcie %d%%".format((it * 100).roundToInt())
         }) { params.registration = it }
-        addSlider(panel, "Wyblaknięcie barwników po latach", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) {
+        addSlider(panel, "Wyblaknięcie barwników po latach (klisze kolorowe i procesy)", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) {
             params.procFade = it
         }
 
@@ -1283,7 +1287,15 @@ class MainActivity : AppCompatActivity() {
         addSlider(panel, "Poświata świateł (halacja)", 0f, 3f, 1f, { "×%.2f".format(it) }) { params.glowMul = it }
         panel.addView(header("OBIEKTYW"))
         addSlider(panel, "Winieta obiektywu", 0f, 2f, 1f, { "×%.2f".format(it) }) { params.vignetteMul = it }
-        addSlider(panel, "Odblaski obiektywu bez powłok", 0f, 1f, 0.35f, { "%d%%".format((it * 100).roundToInt()) }) { params.flare = it }
+        addSlider(panel, "Odblaski i duchy obiektywu bez powłok", 0f, 1f, 0.35f, { "%d%%".format((it * 100).roundToInt()) }) { params.flare = it }
+        addSlider(panel, "Aberracja chromatyczna (kolorowe obwódki przy brzegach)", 0f, 1f, 0.3f, { "%d%%".format((it * 100).roundToInt()) }) { params.ca = it }
+        addSlider(panel, "Filtr na obiektywie", 0f, (LensFilters.all.size - 1).toFloat(), 0f, {
+            val f = LensFilters.all[it.roundToInt()]
+            if (it.roundToInt() == 0) f.name else "%s (%s, −%.1f EV)".format(f.name, f.note, f.evLoss)
+        }, steps = LensFilters.all.size - 1) {
+            params.filterIndex = it.roundToInt()
+            if (params.manualExposure && params.filterIndex > 0) toast("Filtr zabiera światło – wydłuż czas, patrz na światłomierz")
+        }
         addSlider(panel, "Filtr dyfuzyjny (pończocha)", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) { params.diffusion = it }
         addSlider(panel, "Przysłona (głębia ostrości, AI)", 0f, 7f, 7f, { "f/" + F_STOPS[it.roundToInt()] }, steps = 7) {
             params.aperture = apertureBlur(F_STOPS_VAL[it.roundToInt()])

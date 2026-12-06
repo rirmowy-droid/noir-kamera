@@ -27,12 +27,14 @@ class ColorProcess(
     val fadeProfile: FloatArray,   // jak szybko blakną barwniki C, M, Y tego procesu
     val iso: Int,
     val tungsten: Boolean,
-    val cellCount: Float = 0f
+    val cellCount: Float = 0f,
+    val layerGamma: FloatArray = floatArrayOf(1f, 1f, 1f), // gamma warstw R, G, B (color crossover)
+    val balance: FloatArray? = null                         // balans emulsji, np. typ A 3400 K
 ) {
     /** Udaje kliszę dla reszty aplikacji (balans bieli, światłomierz, ISO). */
     val asStock: FilmStock = FilmStock(
         name, floatArrayOf(0.2126f, 0.7152f, 0.0722f), 1f, 0f, grain, grainSize, glow, 0.35f,
-        floatArrayOf(1f, 1f, 1f), iso, color = true, tungsten = tungsten
+        floatArrayOf(1f, 1f, 1f), iso, color = true, tungsten = tungsten, balance = balance
     )
 }
 
@@ -121,7 +123,8 @@ object ColorProcesses {
             floatArrayOf(0.65f, 0.1f, 2.0f, -0.7f),
             floatArrayOf(1.6f, 0.05f, 3.8f, 0f),
             0f, 0f, 0.25f, 0.025f, 750f, 0.35f,
-            floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.05f, 0.05f, 0.05f), 25, false
+            floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.05f, 0.05f, 0.05f), 25, false,
+            layerGamma = floatArrayOf(1.00f, 1.00f, 1.03f)
         ),
         ColorProcess(
             "Odwracalny wielowarstwowy 1938 · barwniki dodawane w wywołaniu",
@@ -137,7 +140,8 @@ object ColorProcesses {
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.8f, 0.12f, 4.2f, 0f),
             0f, 0f, 0f, 0.02f, 900f, 0.25f,
-            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.10f, 0.05f, 0.15f), 10, false
+            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.10f, 0.05f, 0.15f), 10, false,
+            layerGamma = floatArrayOf(1.04f, 1.00f, 0.96f)
         ),
         ColorProcess(
             "Negatyw–pozytyw 1942 · sprzęgacze w emulsji, bez maski",
@@ -153,7 +157,8 @@ object ColorProcesses {
             floatArrayOf(0.65f, 0.15f, 2.0f, -0.8f),
             floatArrayOf(2.4f, 0.06f, 3.5f, 0f),
             0f, 0f, 0f, 0.08f, 460f, 0.40f,
-            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 16, false
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 16, false,
+            layerGamma = floatArrayOf(0.94f, 1.00f, 1.08f)
         ),
         ColorProcess(
             "Negatyw z pomarańczową maską 1955 · do żarówki",
@@ -169,7 +174,8 @@ object ColorProcesses {
             floatArrayOf(0.60f, 0.15f, 2.4f, -0.8f),
             floatArrayOf(2.6f, 0.06f, 4.0f, 0f),
             1f, 0f, 0f, 0.07f, 480f, 0.40f,
-            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true,
+            layerGamma = floatArrayOf(0.97f, 1.00f, 1.04f)
         ),
 
         // ------------------------------------------------------------ LATA 60.
@@ -187,7 +193,8 @@ object ColorProcesses {
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.55f, 0.12f, 4.1f, 0f),
             0f, 0f, 0f, 0.015f, 1000f, 0.22f,
-            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false
+            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false,
+            layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f)
         ),
         ColorProcess(
             "Negatyw kinowy 1962 · maska · do żarówki",
@@ -203,10 +210,11 @@ object ColorProcesses {
             floatArrayOf(0.60f, 0.18f, 2.5f, -0.8f),
             floatArrayOf(2.7f, 0.06f, 4.1f, 0f),
             1f, 0.10f, 0f, 0.06f, 500f, 0.45f,
-            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true,
+            layerGamma = floatArrayOf(1.00f, 1.00f, 1.02f)
         ),
         ColorProcess(
-            "Negatyw amatorski 1963 + odbitka na papierze",
+            "Negatyw amatorski 1963 + odbitka na papierze · ISO 80",
             "Negatyw + papier 1963",
             "Rodzinne zdjęcia z lat 60.: maskowany negatyw z małego formatu (więcej ziarna) kopiowany w zakładzie na kolorowy papier. Odbitka odbiciowa ma niższą głębię czerni niż taśma do projekcji, a jej barwniki z czasem blakną w czerwień.",
             4,
@@ -219,7 +227,8 @@ object ColorProcesses {
             floatArrayOf(0.62f, 0.20f, 2.4f, -0.8f),
             floatArrayOf(1.9f, 0.08f, 2.4f, 0f),
             1f, 0f, 0f, 0.08f, 420f, 0.40f,
-            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 64, false
+            floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 80, false,
+            layerGamma = floatArrayOf(1.00f, 0.97f, 0.93f)
         ),
         ColorProcess(
             "Błyskawiczny dyfuzyjny 1963 · odbitka odrywana",
@@ -235,7 +244,8 @@ object ColorProcesses {
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.2f, 0.08f, 1.9f, 0f),
             0f, 0f, 0f, 0.01f, 600f, 0.30f,
-            floatArrayOf(1f, 0.8f, 0.7f), floatArrayOf(0.05f, 0.4f, 0.5f), 75, false
+            floatArrayOf(1f, 0.8f, 0.7f), floatArrayOf(0.05f, 0.4f, 0.5f), 75, false,
+            layerGamma = floatArrayOf(1.05f, 0.95f, 1.00f)
         ),
         ColorProcess(
             "Odwracalny ze sprzęgaczami 1966 · ISO 64",
@@ -251,7 +261,76 @@ object ColorProcesses {
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.6f, 0.15f, 3.8f, 0f),
             0f, 0f, 0f, 0.045f, 600f, 0.30f,
-            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false
+            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false,
+            layerGamma = floatArrayOf(0.97f, 1.00f, 1.05f)
+        ),
+        ColorProcess(
+            "Odwracalny wielowarstwowy II typ A 1961 · ISO 40 · lampa 3400 K",
+            "Odwracalny II typ A 1961",
+            "Ta sama emulsja co odwracalny II, ale wyważona do lamp fotograficznych 3400 K. W słońcu bez filtra 85 daje niebieskawy obraz; przy żarówce – neutralny.",
+            3,
+            floatArrayOf(
+                0.93f, 0.07f, 0.00f,
+                0.05f, 0.90f, 0.05f,
+                0.00f, 0.06f, 0.94f
+            ),
+            REVERSAL_DYES_II, REVERSAL_DYES_II,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.55f, 0.12f, 4.1f, 0f),
+            0f, 0f, 0f, 0.015f, 1000f, 0.22f,
+            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 40, true,
+            layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f),
+            balance = floatArrayOf(0.79f, 1.00f, 1.49f)
+        ),
+        ColorProcess(
+            "Odwracalny wielowarstwowy X 1962 · ISO 64",
+            "Odwracalny X 1962",
+            "Szybsza odmiana przezrocza z barwnikami dodawanymi w wywołaniu: dwie i pół działki czulsza niż typ II, trochę mocniejszy kontrast i odrobinę widoczniejsze ziarno.",
+            3,
+            floatArrayOf(
+                0.93f, 0.07f, 0.00f,
+                0.05f, 0.90f, 0.05f,
+                0.00f, 0.06f, 0.94f
+            ),
+            REVERSAL_DYES_II, REVERSAL_DYES_II,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.7f, 0.12f, 4.0f, 0f),
+            0f, 0f, 0f, 0.025f, 850f, 0.25f,
+            floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 64, false,
+            layerGamma = floatArrayOf(1.03f, 1.00f, 0.97f)
+        ),
+        ColorProcess(
+            "Odwracalny europejski 1964 · 18 DIN (ISO 50)",
+            "Odwracalny europejski 1964",
+            "Europejski slajd dzienny ze sprzęgaczami w emulsji. Brak wiarygodnych danych o jego krzywych i dominancie, więc ustawiony neutralnie: sprzęgacze bez maskowania, umiarkowany kontrast, średnie ziarno. Interpretacja, nie pomiar.",
+            3,
+            floatArrayOf(
+                0.90f, 0.10f, 0.00f,
+                0.07f, 0.86f, 0.07f,
+                0.01f, 0.10f, 0.89f
+            ),
+            CHROMO_PRINT, CHROMO_PRINT,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.55f, 0.14f, 3.7f, 0f),
+            0f, 0f, 0f, 0.04f, 600f, 0.30f,
+            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.5f, 0.2f, 0.3f), 50, false
+        ),
+        ColorProcess(
+            "Odwracalny ze sprzęgaczami szybki 1966 · ISO 160",
+            "Odwracalny szybki 1966",
+            "Wysokoczuły slajd do słabego światła: ISO 160, wyraźne ziarno, niższa głębia czerni i łagodniejszy kontrast niż wolne przezrocza, chłodnawy odcień i skłonność do blaknięcia w czerwień.",
+            3,
+            floatArrayOf(
+                0.92f, 0.08f, 0.00f,
+                0.06f, 0.88f, 0.06f,
+                0.00f, 0.07f, 1.00f
+            ),
+            CHROMO_PRINT, CHROMO_PRINT,
+            floatArrayOf(1f, 0.1f, 2f, -0.7f),
+            floatArrayOf(1.45f, 0.18f, 3.4f, 0f),
+            0f, 0f, 0f, 0.07f, 420f, 0.35f,
+            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 160, false,
+            layerGamma = floatArrayOf(0.96f, 1.00f, 1.06f)
         ),
         ColorProcess(
             "Negatyw z maską i DIR 1974 · 100T",

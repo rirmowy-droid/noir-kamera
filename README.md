@@ -21,9 +21,9 @@ Kolorowa klisza ma trzy warstwy (czułą na czerwień, zieleń i błękit), każ
 - **Trójbarwny 1939**: druk barwnikowy, ogromne nasycenie, najgłębsza czerń, złocista skóra, bardzo drobne ziarno.
 - **Odwracalny 1955**: legendarne czerwienie, stonowane błękity, wysoki kontrast.
 - **Negatyw 1962**: miękki, przygaszony, zielonkawe cienie.
-- **Wschodni 1971**: chłodny, turkusowo-zielony, wyraźne ziarno.
+- **Wschodni 1971 (interpretacja)**: chłodny, turkusowo-zielony, wyraźne ziarno. Wzorowany na dzisiejszych reedycjach, nie na kartach technicznych z epoki.
 - **Kinowy 1975 100T**: tylko 7–8 działek rozpiętości (twardy kontrast), soczyste czerwienie, chłodne zielenie, czerwona poświata wokół lamp.
-- **Wyblakła odbitka 1974**: barwnik cyjanowy i żółty wyblakły, obraz idzie w czerwień i róż, najmocniej w cieniach.
+- **Odbitka 1974**: świeża odbitka; starzenie (blaknięcie cyjanu i żółci, różowienie) to osobny suwak.
 
 Kolorowe klisze mają **stały balans bieli**: dzienna pod żarówką daje pomarańczowe zdjęcia, a „T” w słońcu niebieskie, tak jak prawdziwa emulsja. Przytrzymaj nazwę kliszy, żeby wybrać ją z listy.
 
@@ -44,6 +44,13 @@ Osobny tryb (przełącznik u góry ekranu), w którym kolor powstaje tak, jak w 
 - **Negatyw z maską i DIR 1974**: efekt międzywarstwowy, większe nasycenie.
 
 W Ustawieniach, w sekcji LABORATORIUM: światła kopiarki R/G/B w punktach (1 punkt = 0,025 log E, 12 punktów = 1 przysłona), czas wywołania, pasowanie taśm i wyblaknięcie barwników.
+
+### Optyka i filtry
+
+- **Filtry korekcyjne** zmieniają barwę i zabierają światło: 80A (−2 EV), 80B (−1⅔ EV), 85B (−⅔ EV), 81A (−⅓ EV). W trybie KLISZA trzeba to nadrobić czasem naświetlania, a światłomierz uwzględnia filtr.
+- **Aberracja chromatyczna**, **odblaski** (mgiełka i światło spoza kadru) oraz **duchy**, czyli odbicia jasnych źródeł.
+- **Color crossover** w procesach: każda warstwa ma własne nachylenie krzywej, więc dominanta w cieniach i światłach jest inna.
+- **Starzenie** to osobna opcja dla klisz i procesów. Domyślnie wszystko jest świeże.
 
 ### Lampy błyskowe z epoki
 
