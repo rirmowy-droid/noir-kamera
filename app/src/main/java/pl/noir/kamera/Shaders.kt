@@ -135,8 +135,34 @@ vec3 expo(vec2 uv, float lod) {
     return lin3(textureLod(uFrame, toTex(clamp(uv, 0.0, 1.0)), lod).rgb);
 }
 
+// maska postaci dopasowana do krawędzi w obrazie: piksele maski o innej jasności niż
+// bieżący punkt mają mniejszą wagę, więc granica "przykleja się" do prawdziwego konturu
 float subjectAt(vec2 uv) {
-    return smoothstep(0.25, 0.75, texture(uMask, uv).r);
+    vec2 mt = 1.0 / vec2(textureSize(uMask, 0));
+    float c = dot(texture(uFrame, toTex(uv)).rgb, LUMA);
+    float sum = 0.0;
+    float wsum = 0.0;
+    for (int k = 0; k < 5; k++) {
+        vec2 o = k == 0 ? vec2(0.0) : (k == 1 ? vec2(mt.x, 0.0) : (k == 2 ? vec2(-mt.x, 0.0) : (k == 3 ? vec2(0.0, mt.y) : vec2(0.0, -mt.y))));
+        float l = dot(texture(uFrame, toTex(clamp(uv + o, 0.0, 1.0))).rgb, LUMA);
+        float w = exp(-abs(l - c) * 12.0);
+        sum += texture(uMask, uv + o).r * w;
+        wsum += w;
+    }
+    return smoothstep(0.3, 0.7, sum / max(wsum, 1e-4));
+}
+
+// szeroko rozmyta maska do przyciemniania tła: działa jak spadek światła wokół postaci,
+// a nie jak wycinanka – nie zostawia obwódki
+float subjectSoft(vec2 uv) {
+    vec2 r = vec2(0.05 / uAspect, 0.05);
+    vec2 q = r * 0.7;
+    float s = texture(uMask, uv).r * 0.2
+        + (texture(uMask, uv + vec2(r.x, 0.0)).r + texture(uMask, uv - vec2(r.x, 0.0)).r
+        +  texture(uMask, uv + vec2(0.0, r.y)).r + texture(uMask, uv - vec2(0.0, r.y)).r) * 0.12
+        + (texture(uMask, uv + q).r + texture(uMask, uv - q).r
+        +  texture(uMask, uv + vec2(q.x, -q.y)).r + texture(uMask, uv + vec2(-q.x, q.y)).r) * 0.08;
+    return smoothstep(0.15, 0.85, s);
 }
 
 // głębia ostrości: AI mówi, co jest postacią (blisko), a co tłem (daleko)
@@ -334,9 +360,9 @@ void main() {
     // matryca obcina światła na 1.0 – przepalone źródła światła traktujemy jak dużo jaśniejsze,
     // tak jak "widzi" je klisza (dzięki temu bieleją i świecą)
     {
-        vec3 raw = texture(uFrame, toTex(ouv)).rgb;
+        vec3 raw = textureLod(uFrame, toTex(ouv), 1.0).rgb;
         float clipRaw = max(max(raw.r, raw.g), raw.b);
-        e *= 1.0 + 6.0 * smoothstep(0.93, 1.0, clipRaw);
+        e *= 1.0 + 4.0 * smoothstep(0.95, 1.0, clipRaw);
     }
     // balans barwny emulsji: telefon zapisuje prawdziwą barwę światła (stały balans dzienny),
     // a klisza do żarówki ma inną czułość na niebieski i czerwony
@@ -404,9 +430,10 @@ void main() {
 
     // efekt krawędziowy wywoływacza
     if (uEdge > 0.001) {
-        vec3 local = expo(uv, max(uBloomLod - 2.5, 0.0));
-        vec3 ratio = clamp((e + 1e-4) / (local + 1e-4), vec3(0.25), vec3(4.0));
-        e *= pow(ratio, vec3(uEdge * 0.7 * (1.0 - coc)));
+        // prawdziwy efekt krawędziowy jest bardzo wąski – kilka pikseli przy pełnej rozdzielczości
+        vec3 local = expo(uv, max(uBloomLod - 4.0, 0.0));
+        vec3 ratio = clamp((e + 1e-4) / (local + 1e-4), vec3(0.5), vec3(2.0));
+        e *= pow(ratio, vec3(uEdge * 0.45 * (1.0 - coc)));
     }
 
     // miękkość starego obiektywu i filtr dyfuzyjny ("pończocha")
@@ -454,7 +481,7 @@ void main() {
     }
 
     // AI: postać zostaje w świetle, tło zapada się w ciemność
-    float m = subjectAt(uv);
+    float m = uMaskAmount > 0.001 ? subjectSoft(uv) : 1.0;
     e *= mix(1.0 - 0.93 * uMaskAmount, 1.0, m);
 
     // naturalna winieta obiektywu

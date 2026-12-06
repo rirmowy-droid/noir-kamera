@@ -1154,7 +1154,7 @@ class MainActivity : AppCompatActivity() {
         val seg = stillSegmenter ?: return null
         if (!params.aiEnabled) return null
         return try {
-            val small = scaledUpright(bmp, rot, 512)
+            val small = scaledUpright(bmp, rot, 768)
             val m = Tasks.await(seg.process(InputImage.fromBitmap(small, 0)))
             MaskData(maskBytes(m), m.width, m.height)
         } catch (e: Exception) {
@@ -1276,7 +1276,7 @@ class MainActivity : AppCompatActivity() {
         addSlider(panel, "Gradacja papieru", 0f, 5f, 2f, { "%d (%s)".format(it.roundToInt(), paperName(it.roundToInt())) }, steps = 5) {
             params.paperGrade = it.roundToInt()
         }
-        addSlider(panel, "Efekt krawędziowy wywoływacza", 0f, 1f, 0.35f, { "%d%%".format((it * 100).roundToInt()) }) { params.edge = it }
+        addSlider(panel, "Efekt krawędziowy wywoływacza", 0f, 1f, 0.2f, { "%d%%".format((it * 100).roundToInt()) }) { params.edge = it }
         addSlider(panel, "Przeterminowana klisza", 0f, 1f, 0f, { "%d%%".format((it * 100).roundToInt()) }) { params.expired = it }
         panel.addView(header("KLISZA"))
         addSlider(panel, "Ziarno", 0f, 3f, 1f, { "×%.2f".format(it) }) { params.grainMul = it }
@@ -1343,7 +1343,7 @@ class MainActivity : AppCompatActivity() {
             if (!manualMode) applyEvComp()
         }
         addSlider(panel, "Wywołanie push/pull", -2f, 2f, 0f, { "%+.1f EV".format(it) }) { params.pushPull = it }
-        addSlider(panel, "AI: ciemność tła", 0f, 1f, 0.7f, { "%d%%".format((it * 100).roundToInt()) }) { params.aiAmount = it }
+        addSlider(panel, "AI: ciemność tła", 0f, 1f, 0.5f, { "%d%%".format((it * 100).roundToInt()) }) { params.aiAmount = it }
 
         val ai = CheckBox(this).apply {
             text = "AI oddziela postać od tła"

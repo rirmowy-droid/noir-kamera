@@ -235,7 +235,7 @@ class LookParams {
     @Volatile var vignetteMul = 1f
     @Volatile var pushPull = 0f
     @Volatile var aiEnabled = true
-    @Volatile var aiAmount = 0.7f
+    @Volatile var aiAmount = 0.5f
     @Volatile var damage = false
     @Volatile var fixedWhiteBalance = true  // kolorowa klisza ma stały balans bieli (dzień / żarówka)
     @Volatile var rawLight = true           // bez obróbki telefonu: liniowa krzywa, bez wyostrzania i odszumiania
@@ -243,7 +243,7 @@ class LookParams {
 
     // ciemnia
     @Volatile var paperGrade = 2            // 0 (miękki) … 5 (bardzo twardy)
-    @Volatile var edge = 0.35f              // efekt krawędziowy wywoływacza
+    @Volatile var edge = 0.2f               // efekt krawędziowy wywoływacza
     @Volatile var expired = 0f              // 0 = świeża klisza, 1 = mocno przeterminowana
     val expiredSeed = (Math.random() * 100.0).toFloat()
 
