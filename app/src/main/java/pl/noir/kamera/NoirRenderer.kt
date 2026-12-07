@@ -117,7 +117,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             "uFlashFalloff", "uShadowOffset", "uShadowSoft",
             "uProcess", "uSens", "uDyeA", "uPrintA", "uNegCurve", "uPosCurve", "uOrangeMask", "uDIR",
             "uKeyBlack", "uPrinterLights", "uDevTime", "uRegistration", "uProcFade", "uProcGrain", "uCellCount",
-            "uBalance", "uFlare", "uFilter", "uCA", "uLayerGammaP"
+            "uBalance", "uFlare", "uFilter", "uCA", "uLayerGammaP", "uResolution"
         )
         uniforms.clear()
         for (n in names) uniforms[n] = GLES30.glGetUniformLocation(program, n)
@@ -374,6 +374,16 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
         // proces kolorowy
         val proc = if (params.mode == 1) ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)] else null
         GLES30.glUniform1i(u("uProcess"), proc?.type ?: 0)
+        // ile szczegółu zapisuje cały łańcuch: obiektyw + emulsja + powiększenie / projekcja
+        // (w "liniach" na wysokość kadru; telefon daje ich kilka tysięcy)
+        GLES30.glUniform1f(u("uResolution"), when (proc?.type) {
+            1 -> 480f      // autochrom: raster skrobi i miękkie obiektywy portretowe
+            2 -> 800f      // trójtaśmowy: kopia kinowa po druku barwnikowym
+            3 -> 1150f     // przezrocze: najostrzejszy (oryginał z kamery)
+            4 -> 850f      // negatyw -> kopia / odbitka: dwa razy przez obiektyw
+            5 -> 520f      // błyskawiczny: barwnik rozlewa się w odczynniku
+            else -> 1000f  // klisze czarno-białe i barwne w trybie klisz
+        })
         if (proc != null) {
             GLES30.glUniformMatrix3fv(u("uSens"), 1, true, proc.sens, 0)
             GLES30.glUniformMatrix3fv(u("uDyeA"), 1, true, proc.dyeA, 0)

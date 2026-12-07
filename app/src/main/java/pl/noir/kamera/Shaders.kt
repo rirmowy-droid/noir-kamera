@@ -60,6 +60,7 @@ uniform vec3 uBalance;         // balans barwny kliszy względem światła dzien
 uniform float uFlare;          // odblaski obiektywu bez powłok
 uniform vec3 uFilter;          // filtr na obiektywie (barwa i strata światła)
 uniform float uCA;             // aberracja chromatyczna (poprzeczna)
+uniform float uResolution;     // ile szczegółu przenosi obiektyw + emulsja + odbitka (linie na wysokość kadru)
 uniform vec3 uLayerGammaP;     // proces: mnożnik gammy każdej warstwy (color crossover)
 
 uniform float uColorStock;
@@ -138,6 +139,14 @@ vec3 expo(vec2 uv, float lod) {
     return lin3(textureLod(uFrame, toTex(clamp(uv, 0.0, 1.0)), lod).rgb);
 }
 
+// obraz na emulsji: dawny obiektyw i emulsja nie przenoszą najdrobniejszego detalu, który
+// rejestruje matryca telefonu (włosy, pojedyncze pręty, faktury) – rozmywamy go do rozdzielczości epoki
+vec3 filmTex(vec2 uv) {
+    vec2 ts = vec2(textureSize(uFrame, 0));
+    float lod = max(log2(min(ts.x, ts.y) / max(uResolution, 100.0)), 0.0);
+    return lin3(textureLod(uFrame, toTex(clamp(uv, 0.0, 1.0)), lod).rgb);
+}
+
 // maska postaci dopasowana do krawędzi w obrazie: piksele maski o innej jasności niż
 // bieżący punkt mają mniejszą wagę, więc granica "przykleja się" do prawdziwego konturu
 float subjectAt(vec2 uv) {
@@ -172,7 +181,7 @@ float subjectSoft(vec2 uv) {
 vec3 optical(vec2 uv, out float coc) {
     float depth = uDepthOn > 0.5 ? 1.0 - subjectAt(uv) : uFocus;
     coc = clamp(abs(depth - uFocus) * uAperture, 0.0, 1.0);
-    if (coc < 0.02) return lin3(texture(uFrame, toTex(uv)).rgb);
+    if (coc < 0.02) return filmTex(uv);
     float lod = coc * max(uBloomLod - 1.0, 1.0);
     float rad = coc * 0.022;
     vec2 d = uv - 0.5;
@@ -269,7 +278,7 @@ vec3 developNegPos(vec3 L, vec3 grain) {
     vec3 dye = hd3g(log10v(uSens * L), nc, uLayerGammaP);
     float mean = (dye.r + dye.g + dye.b) / 3.0;
     dye += uDIR * (dye - mean);
-    dye += grain * uProcGrain * (0.25 + 0.5 * dye);
+    dye += grain * uProcGrain * (0.12 + 0.45 * dye);
     vec3 negD = uDyeA * dye + uOrangeMask * (off * (vec3(nc.z) - dye));
 
     // automatyczne wyważenie laboratorium: szara karta 18% daje neutralną szarość przy świetle 25-25-25
@@ -301,7 +310,7 @@ vec3 developPositive(vec3 L, vec3 grain) {
         hdInv(rc.y + rc.z - target.b, gm(rc, uLayerGammaP.b)));
     vec3 lg = log10v(uSens * L) - log10v(uSens * vec3(0.18)) + lgGrey;
     vec3 dye = vec3(rc.y + rc.z) - hd3g(lg, rc, uLayerGammaP);
-    dye += grain * uProcGrain * (0.2 + 0.3 * dye);
+    dye += grain * uProcGrain * (0.06 + 0.3 * dye);
     dye = max(dye, vec3(0.0)) * (1.0 - uProcFade);
     vec3 D = uPrintA * dye;
     D += vec3(uKeyBlack * smoothstep(1.0, 2.6, dye.g));
@@ -478,7 +487,7 @@ void main() {
     if (uEdge > 0.001) {
         // prawdziwy efekt krawędziowy jest bardzo wąski – kilka pikseli przy pełnej rozdzielczości
         vec3 local = expo(uv, max(uBloomLod - 3.0, 0.0));
-        vec3 here = lin3(texture(uFrame, toTex(uv)).rgb);
+        vec3 here = filmTex(uv);
         vec3 ratio = clamp((here + 0.01) / (local + 0.01), vec3(0.6), vec3(1.6));
         e *= pow(ratio, vec3(uEdge * 0.45 * (1.0 - coc)));
     }
@@ -491,17 +500,19 @@ void main() {
     e += max(wide - e, vec3(0.0)) * uDiffusion * 0.6;
 
     // halacja: światło odbite od podłoża kliszy – w kolorowej najgłębiej leży warstwa czerwona
-    vec2 r = vec2(0.018 / uAspect, 0.018);
-    vec3 g = expo(uv, uBloomLod) * 0.4
-        + (expo(uv + vec2(r.x, 0.0), uBloomLod) + expo(uv - vec2(r.x, 0.0), uBloomLod)
-        +  expo(uv + vec2(0.0, r.y), uBloomLod) + expo(uv - vec2(0.0, r.y), uBloomLod)) * 0.15;
-    vec2 r2 = r * 2.4;
-    vec3 g2 = (expo(uv + vec2(r2.x, 0.0), uBloomLod + 1.0) + expo(uv - vec2(r2.x, 0.0), uBloomLod + 1.0)
-        +  expo(uv + vec2(0.0, r2.y), uBloomLod + 1.0) + expo(uv - vec2(0.0, r2.y), uBloomLod + 1.0)) * 0.25;
+    // halacja to cienka aureola tuż przy jasnym przedmiocie (grubość podłoża kliszy), nie szeroka łata
+    float hLod = max(uBloomLod - 2.0, 0.0);
+    vec2 r = vec2(0.006 / uAspect, 0.006);
+    vec3 g = expo(uv, hLod) * 0.4
+        + (expo(uv + vec2(r.x, 0.0), hLod) + expo(uv - vec2(r.x, 0.0), hLod)
+        +  expo(uv + vec2(0.0, r.y), hLod) + expo(uv - vec2(0.0, r.y), hLod)) * 0.15;
+    vec2 r2 = r * 2.0;
+    vec3 g2 = (expo(uv + vec2(r2.x, 0.0), hLod + 1.0) + expo(uv - vec2(r2.x, 0.0), hLod + 1.0)
+        +  expo(uv + vec2(0.0, r2.y), hLod + 1.0) + expo(uv - vec2(0.0, r2.y), hLod + 1.0)) * 0.25;
     vec3 gg = (g * 0.6 + g2 * 0.4) * uBalance;
     float gl = dot(gg, uSpectral);
     // tylko naprawdę jasne źródła (słońce, lampa, przepalone chmury) – błękit nieba nie świeci
-    float bright = max(gl * gain - 0.6, 0.0) * 1.2 + 0.6 * smoothstep(0.7, 0.98, gl);
+    float bright = max(gl * gain - 0.7, 0.0) * 0.8 + 0.35 * smoothstep(0.8, 1.0, gl);
 
     // odblaski obiektywu bez powłok: mgiełka od ogólnej jasności sceny plus poświata od strony,
     // z której wpada mocne światło – także spoza kadru (jaśniejsza krawędź kadru)
@@ -560,7 +571,8 @@ void main() {
     vec3 y;
     if (uProcess > 0) {
         // PROCES KOLOROWY: rejestracja -> wywołanie -> barwniki (-> kopiowanie) -> obraz
-        vec3 grain = vec3(n) * 0.6 + own * 0.4;
+        // ziarno barwne jest głównie jasnościowe – chmurki barwnika w warstwach są ze sobą powiązane
+        vec3 grain = vec3(n) * 0.78 + own * 0.22;
         vec3 T;
         if (uProcess == 1) T = developAutochrome(uv, e, grain);
         else if (uProcess == 4) T = developNegPos(e, grain);
@@ -595,7 +607,7 @@ void main() {
 
         // ziarno: najsilniejsze w półtonach; w kolorze chmurki barwnika w każdej warstwie osobno
         vec3 n3 = vec3(n);
-        if (uColorStock > 0.5) n3 = n3 * 0.55 + own * 0.45;
+        if (uColorStock > 0.5) n3 = n3 * 0.75 + own * 0.25;
         // ziarno widać w półtonach; w głębokiej czerni i czystej bieli prawie znika
         vec3 amp = uGrain * (0.08 + 2.6 * y * (1.0 - y)) * (1.0 + 0.8 * uExpired);
         y = clamp(y + n3 * amp * 2.0, 0.0, 1.0);
