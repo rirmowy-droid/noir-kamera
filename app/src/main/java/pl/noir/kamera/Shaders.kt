@@ -402,9 +402,11 @@ void main() {
     // matryca obcina światła na 1.0 – przepalone źródła światła traktujemy jak dużo jaśniejsze,
     // tak jak "widzi" je klisza (dzięki temu bieleją i świecą)
     {
-        vec3 raw = textureLod(uFrame, toTex(ouv), 1.0).rgb;
-        float clipRaw = max(max(raw.r, raw.g), raw.b);
-        e *= 1.0 + 4.0 * smoothstep(0.95, 1.0, clipRaw);
+        // maska przepaleń liczona na rozmytym obrazie i z jasności (nie z jednego kanału):
+        // granica jest gładka, więc na brzegach chmur nie powstają białe "zadrapania"
+        vec3 raw = textureLod(uFrame, toTex(ouv), max(uBloomLod - 2.0, 1.0)).rgb;
+        float clipRaw = dot(raw, LUMA);
+        e *= 1.0 + 1.5 * smoothstep(0.85, 1.0, clipRaw);
     }
     // balans barwny emulsji: telefon zapisuje prawdziwą barwę światła (stały balans dzienny),
     // a klisza do żarówki ma inną czułość na niebieski i czerwony
@@ -475,8 +477,9 @@ void main() {
     // efekt krawędziowy wywoływacza
     if (uEdge > 0.001) {
         // prawdziwy efekt krawędziowy jest bardzo wąski – kilka pikseli przy pełnej rozdzielczości
-        vec3 local = expo(uv, max(uBloomLod - 4.0, 0.0));
-        vec3 ratio = clamp((e + 1e-4) / (local + 1e-4), vec3(0.5), vec3(2.0));
+        vec3 local = expo(uv, max(uBloomLod - 3.0, 0.0));
+        vec3 here = lin3(texture(uFrame, toTex(uv)).rgb);
+        vec3 ratio = clamp((here + 0.01) / (local + 0.01), vec3(0.6), vec3(1.6));
         e *= pow(ratio, vec3(uEdge * 0.45 * (1.0 - coc)));
     }
 
@@ -497,7 +500,8 @@ void main() {
         +  expo(uv + vec2(0.0, r2.y), uBloomLod + 1.0) + expo(uv - vec2(0.0, r2.y), uBloomLod + 1.0)) * 0.25;
     vec3 gg = (g * 0.6 + g2 * 0.4) * uBalance;
     float gl = dot(gg, uSpectral);
-    float bright = max(gl * gain - 0.3, 0.0) * 1.8 + 1.5 * smoothstep(0.55, 0.9, max(max(gg.r, gg.g), gg.b));
+    // tylko naprawdę jasne źródła (słońce, lampa, przepalone chmury) – błękit nieba nie świeci
+    float bright = max(gl * gain - 0.6, 0.0) * 1.2 + 0.6 * smoothstep(0.7, 0.98, gl);
 
     // odblaski obiektywu bez powłok: mgiełka od ogólnej jasności sceny plus poświata od strony,
     // z której wpada mocne światło – także spoza kadru (jaśniejsza krawędź kadru)
@@ -514,8 +518,8 @@ void main() {
             + max(eB - avg, vec3(0.0)) * exp(-(1.0 - uv.y) * 5.0);
         e += (avg * 0.05 + dirGlow * 0.35) * uFlare * uBalance;
         // duch: odbicie jasnego źródła między soczewkami, po drugiej stronie środka kadru
-        vec3 gs = expo(0.5 - (uv - 0.5) * 0.75, uBloomLod);
-        e += vec3(1.0, 0.95, 0.85) * smoothstep(0.6, 0.95, max(max(gs.r, gs.g), gs.b)) * 0.05 * uFlare;
+        vec3 gs = expo(0.5 - (uv - 0.5) * 0.75, uBloomLod + 2.0);
+        e += vec3(1.0, 0.95, 0.85) * smoothstep(0.85, 1.0, dot(gs, LUMA)) * 0.03 * uFlare;
     }
 
     // naświetlenie warstw emulsji
