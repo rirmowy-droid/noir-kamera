@@ -313,6 +313,10 @@ vec3 developPositive(vec3 L, vec3 grain) {
         hdInv(rc.y + rc.z - target.b, gm(rc, uLayerGammaP.b)));
     vec3 lg = log10v(uSens * L) - log10v(uSens * vec3(0.18)) + lgGrey;
     vec3 dye = vec3(rc.y + rc.z) - hd3g(lg, rc, uLayerGammaP);
+    // efekt międzywarstwowy: wywołana warstwa hamuje sąsiednie, więc różnice między warstwami
+    // rosną – stąd nasycone, "gęste" kolory przezroczy i kopii barwnikowych
+    float dm = (dye.r + dye.g + dye.b) / 3.0;
+    dye += uDIR * (dye - dm);
     dye += grain * uProcGrain * (0.06 + 0.3 * dye);
     dye = max(dye, vec3(0.0)) * (1.0 - uProcFade);
     vec3 D = uPrintA * dye;

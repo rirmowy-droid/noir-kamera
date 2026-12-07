@@ -347,7 +347,11 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
         GLES30.glUniform3f(u("uHalation"), s.halation[0], s.halation[1], s.halation[2])
         GLES30.glUniform3f(u("uHueSat"), s.hueSat[0], s.hueSat[1], s.hueSat[2])
         // starzenie jako osobna opcja (także dla klisz): typowy profil odbitek chromogenicznych
-        val pf = params.procFade
+        // w procesach: wyblaknięcie typowego dzisiejszego egzemplarza (odbitki i negatywy z lat 50–70
+        // płowieją, przezrocza z barwnikami dodawanymi w wywołaniu trzymają kolor) + suwak
+        val procAge = if (params.mode == 1)
+            ColorProcesses.all[params.processIndex.coerceIn(0, ColorProcesses.all.size - 1)].age else 0f
+        val pf = (params.procFade + procAge).coerceAtMost(1f)
         GLES30.glUniform3f(
             u("uDyeFade"),
             (s.dyeFade[0] + 0.55f * pf).coerceAtMost(0.95f),
@@ -396,7 +400,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             GLES30.glUniform3f(u("uPrinterLights"), params.printerR, params.printerG, params.printerB)
             GLES30.glUniform1f(u("uDevTime"), params.devTime)
             GLES30.glUniform1f(u("uRegistration"), params.registration)
-            val f = params.procFade
+            val f = (params.procFade + proc.age).coerceAtMost(1f)
             GLES30.glUniform3f(u("uProcFade"), proc.fadeProfile[0] * f, proc.fadeProfile[1] * f, proc.fadeProfile[2] * f)
             GLES30.glUniform1f(u("uProcGrain"), proc.grain * params.grainMul * 3f)
             GLES30.glUniform1f(u("uCellCount"), proc.cellCount)

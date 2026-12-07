@@ -32,7 +32,8 @@ class ColorProcess(
     val tungsten: Boolean,
     val cellCount: Float = 0f,
     val layerGamma: FloatArray = floatArrayOf(1f, 1f, 1f), // gamma warstw R, G, B (color crossover)
-    val balance: FloatArray? = null                         // balans emulsji, np. typ A 3400 K
+    val balance: FloatArray? = null,                        // balans emulsji, np. typ A 3400 K
+    val age: Float = 0f                                     // jak wyblakły jest dziś typowy egzemplarz (0 = trwały)
 ) {
     /** Udaje kliszę dla reszty aplikacji (balans bieli, światłomierz, ISO). */
     val asStock: FilmStock = FilmStock(
@@ -125,7 +126,7 @@ object ColorProcesses {
             IMBIBITION, IMBIBITION,
             floatArrayOf(0.65f, 0.1f, 2.0f, -0.7f),
             floatArrayOf(1.45f, 0.05f, 3.8f, 0f),
-            0f, 0f, 0.25f, 0.025f, 750f, 0.35f,
+            0f, 0.55f, 0.25f, 0.025f, 750f, 0.35f,
             floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.05f, 0.05f, 0.05f), 25, false,
             layerGamma = floatArrayOf(1.00f, 1.00f, 1.03f)
         ),
@@ -142,7 +143,7 @@ object ColorProcesses {
             REVERSAL_DYES, REVERSAL_DYES,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.55f, 0.12f, 4.2f, 0f),
-            0f, 0f, 0f, 0.02f, 900f, 0.25f,
+            0f, 0.45f, 0f, 0.02f, 900f, 0.25f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.10f, 0.05f, 0.15f), 10, false,
             layerGamma = floatArrayOf(1.04f, 1.00f, 0.96f)
         ),
@@ -161,7 +162,8 @@ object ColorProcesses {
             floatArrayOf(2.0f, 0.06f, 3.5f, 0f),
             0f, 0f, 0f, 0.08f, 460f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 16, false,
-            layerGamma = floatArrayOf(0.94f, 1.00f, 1.08f)
+            layerGamma = floatArrayOf(0.94f, 1.00f, 1.08f),
+            age = 0.45f
         ),
         ColorProcess(
             "Negatyw z pomarańczową maską 1955 · do żarówki",
@@ -178,7 +180,8 @@ object ColorProcesses {
             floatArrayOf(2.1f, 0.06f, 4.0f, 0f),
             1f, 0f, 0f, 0.07f, 480f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 25, true,
-            layerGamma = floatArrayOf(0.97f, 1.00f, 1.04f)
+            layerGamma = floatArrayOf(0.97f, 1.00f, 1.04f),
+            age = 0.35f
         ),
 
         // ------------------------------------------------------------ LATA 60.
@@ -195,7 +198,7 @@ object ColorProcesses {
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.4f, 0.12f, 4.1f, 0f),
-            0f, 0f, 0f, 0.015f, 1000f, 0.22f,
+            0f, 0.4f, 0f, 0.015f, 1000f, 0.22f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 25, false,
             layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f)
         ),
@@ -214,7 +217,8 @@ object ColorProcesses {
             floatArrayOf(2.2f, 0.06f, 4.1f, 0f),
             1f, 0.10f, 0f, 0.06f, 500f, 0.45f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.6f, 0.1f, 0.4f), 50, true,
-            layerGamma = floatArrayOf(1.00f, 1.00f, 1.02f)
+            layerGamma = floatArrayOf(1.00f, 1.00f, 1.02f),
+            age = 0.4f
         ),
         ColorProcess(
             "Negatyw amatorski 1963 + odbitka na papierze · ISO 80",
@@ -231,7 +235,8 @@ object ColorProcesses {
             floatArrayOf(1.6f, 0.08f, 2.4f, 0f),
             1f, 0f, 0f, 0.08f, 420f, 0.40f,
             floatArrayOf(1f, 0.5f, 0.3f), floatArrayOf(0.5f, 0.3f, 0.15f), 80, false,
-            layerGamma = floatArrayOf(1.00f, 0.97f, 0.93f)
+            layerGamma = floatArrayOf(1.00f, 0.97f, 0.93f),
+            age = 0.4f
         ),
         ColorProcess(
             "Błyskawiczny dyfuzyjny 1963 · odbitka odrywana",
@@ -248,7 +253,8 @@ object ColorProcesses {
             floatArrayOf(1.2f, 0.08f, 1.9f, 0f),
             0f, 0f, 0f, 0.01f, 600f, 0.30f,
             floatArrayOf(1f, 0.8f, 0.7f), floatArrayOf(0.05f, 0.4f, 0.5f), 75, false,
-            layerGamma = floatArrayOf(1.05f, 0.95f, 1.00f)
+            layerGamma = floatArrayOf(1.05f, 0.95f, 1.00f),
+            age = 0.3f
         ),
         ColorProcess(
             "Odwracalny ze sprzęgaczami 1966 · ISO 64",
@@ -263,9 +269,10 @@ object ColorProcesses {
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.45f, 0.15f, 3.8f, 0f),
-            0f, 0f, 0f, 0.045f, 600f, 0.30f,
+            0f, 0.25f, 0f, 0.045f, 600f, 0.30f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 64, false,
-            layerGamma = floatArrayOf(0.97f, 1.00f, 1.05f)
+            layerGamma = floatArrayOf(0.97f, 1.00f, 1.05f),
+            age = 0.2f
         ),
         ColorProcess(
             "Odwracalny wielowarstwowy II typ A 1961 · ISO 40 · lampa 3400 K",
@@ -280,7 +287,7 @@ object ColorProcesses {
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.4f, 0.12f, 4.1f, 0f),
-            0f, 0f, 0f, 0.015f, 1000f, 0.22f,
+            0f, 0.4f, 0f, 0.015f, 1000f, 0.22f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 40, true,
             layerGamma = floatArrayOf(1.02f, 1.00f, 0.98f),
             balance = floatArrayOf(0.79f, 1.00f, 1.49f)
@@ -298,7 +305,7 @@ object ColorProcesses {
             REVERSAL_DYES_II, REVERSAL_DYES_II,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.5f, 0.12f, 4.0f, 0f),
-            0f, 0f, 0f, 0.025f, 850f, 0.25f,
+            0f, 0.4f, 0f, 0.025f, 850f, 0.25f,
             floatArrayOf(1f, 0.6f, 0.45f), floatArrayOf(0.08f, 0.04f, 0.12f), 64, false,
             layerGamma = floatArrayOf(1.03f, 1.00f, 0.97f)
         ),
@@ -315,8 +322,9 @@ object ColorProcesses {
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.4f, 0.14f, 3.7f, 0f),
-            0f, 0f, 0f, 0.04f, 600f, 0.30f,
-            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.5f, 0.2f, 0.3f), 50, false
+            0f, 0.3f, 0f, 0.04f, 600f, 0.30f,
+            floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.5f, 0.2f, 0.3f), 50, false,
+            age = 0.15f
         ),
         ColorProcess(
             "Odwracalny ze sprzęgaczami szybki 1966 · ISO 160",
@@ -331,9 +339,10 @@ object ColorProcesses {
             CHROMO_PRINT, CHROMO_PRINT,
             floatArrayOf(1f, 0.1f, 2f, -0.7f),
             floatArrayOf(1.3f, 0.18f, 3.4f, 0f),
-            0f, 0f, 0f, 0.07f, 420f, 0.35f,
+            0f, 0.2f, 0f, 0.07f, 420f, 0.35f,
             floatArrayOf(1f, 0.55f, 0.4f), floatArrayOf(0.7f, 0.1f, 0.35f), 160, false,
-            layerGamma = floatArrayOf(0.96f, 1.00f, 1.06f)
+            layerGamma = floatArrayOf(0.96f, 1.00f, 1.06f),
+            age = 0.1f
         ),
         ColorProcess(
             "Negatyw z maską i DIR 1974 · 100T",
@@ -349,7 +358,8 @@ object ColorProcesses {
             floatArrayOf(0.62f, 0.20f, 2.6f, -0.8f),
             floatArrayOf(2.25f, 0.06f, 4.2f, 0f),
             1f, 0.35f, 0f, 0.08f, 460f, 0.55f,
-            floatArrayOf(1f, 0.35f, 0.2f), floatArrayOf(0.6f, 0.1f, 0.4f), 100, true
+            floatArrayOf(1f, 0.35f, 0.2f), floatArrayOf(0.6f, 0.1f, 0.4f), 100, true,
+            age = 0.3f
         )
     )
 }
