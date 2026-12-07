@@ -257,8 +257,11 @@ vec3 transmit(vec3 d) {
 }
 
 // ile barwników trzeba, żeby szara karta wyszła neutralną szarością o gęstości 0.75 (≈ 18%)
+// gęstość, jaką ma szara karta 18% na gotowym obrazie: przezrocze i kopia kinowa oglądane
+// w ciemności są "gęste" (ok. 1,0), odbitka na papierze i polaroid jaśniejsze (ok. 0,8)
 vec3 greyDyes() {
-    return inverse(uPrintA) * vec3(0.75);
+    bool reflection = uProcess == 5 || (uProcess == 4 && uPosCurve.z < 3.0);
+    return inverse(uPrintA) * vec3(reflection ? 0.82 : 1.0);
 }
 
 /**
@@ -583,7 +586,11 @@ void main() {
         // krzywe charakterystyczne warstw (stopa - prosta - ramię) × gradacja papieru
         float contrast = uContrast * (1.0 - 0.35 * uExpired);
         vec3 x = log2(max(e, vec3(1e-5)) / 0.18) + uLayerOffset;
-        y = 1.0 / (1.0 + exp(-contrast * uLayerContrast * x * 0.9));
+        // szara karta wypada nieco poniżej środka, a światła mają dłuższą, stromszą drogę do bieli:
+        // biała kartka (+2,3 przysłony nad szarością) jest prawie biała, a nie szarawa
+        vec3 kx = contrast * uLayerContrast * 0.9;
+        vec3 k = mix(kx, kx * 1.6, smoothstep(vec3(-1.0), vec3(1.5), x));
+        y = 1.0 / (1.0 + exp(-(k * x - 0.16)));
         y = clamp((y - uToe) / (0.985 - uToe), 0.0, 1.0);
 
         // barwniki: nieczyste barwniki, nasycenie, starzenie (kolor cieni i świateł)
