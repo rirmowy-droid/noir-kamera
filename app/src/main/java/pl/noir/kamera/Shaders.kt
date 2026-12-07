@@ -561,14 +561,6 @@ void main() {
         if (uProcess == 1) T = developAutochrome(uv, e, grain);
         else if (uProcess == 4) T = developNegPos(e, grain);
         else T = developPositive(e, grain);
-        if (uProcess == 5) {
-            // odbitka odrywana: biały margines z nierówną krawędzią rozprowadzonego odczynnika
-            vec2 q = min(uv, 1.0 - uv) * vec2(uAspect, 1.0);
-            float edge = min(q.x, q.y);
-            float wob = (vnoise(uv * 18.0 + 3.0) - 0.5) * 0.012;
-            float inside = smoothstep(0.025 + wob, 0.032 + wob, edge);
-            T = mix(vec3(0.93, 0.92, 0.88), T, inside);
-        }
         y = pow(clamp(T, 0.0, 1.0), vec3(1.0 / 2.2));
         y = mix(y, vec3(0.45), 0.28 * uExpired);
     } else {

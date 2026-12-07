@@ -236,7 +236,7 @@ object ColorProcesses {
         ColorProcess(
             "Błyskawiczny dyfuzyjny 1963 · odbitka odrywana",
             "Błyskawiczny 1963",
-            "Trzy warstwy światłoczułe, każda z warstwą barwnika-wywoływacza. Po wyciągnięciu z aparatu odczynnik rozlewa się między negatyw a arkusz, a barwniki tam, gdzie nie zatrzymało ich srebro, wędrują na odbitkę. Miękko, niski kontrast, błękity wpadające w zieleń, biały margines.",
+            "Trzy warstwy światłoczułe, każda z warstwą barwnika-wywoływacza. Po wyciągnięciu z aparatu odczynnik rozlewa się między negatyw a arkusz, a barwniki tam, gdzie nie zatrzymało ich srebro, wędrują na odbitkę. Miękko, niski kontrast, błękity wpadające w zieleń.",
             5,
             floatArrayOf(
                 0.88f, 0.12f, 0.00f,
