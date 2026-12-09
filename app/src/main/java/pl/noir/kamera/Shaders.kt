@@ -281,7 +281,7 @@ vec3 developNegPos(vec3 L, vec3 grain) {
     vec3 dye = hd3g(log10v(uSens * L), nc, uLayerGammaP);
     float mean = (dye.r + dye.g + dye.b) / 3.0;
     dye += uDIR * (dye - mean);
-    dye += grain * uProcGrain * (0.12 + 0.45 * dye);
+    dye += grain * uProcGrain * (0.05 + 0.22 * dye);
     vec3 negD = uDyeA * dye + uOrangeMask * (off * (vec3(nc.z) - dye));
 
     // automatyczne wyważenie laboratorium: szara karta 18% daje neutralną szarość przy świetle 25-25-25
@@ -357,14 +357,25 @@ vec3 developAutochrome(vec2 uv, vec3 L, vec3 grain) {
     else filt = vec3(0.30, 0.12, 0.80);
     float gap = 1.0 - smoothstep(0.02, 0.08, d2 - d1);
 
+    // każde ziarno skrobi to filtr nad czarno-białą emulsją; z odległości oglądania oko składa
+    // sąsiednie ziarna w jeden kolor (addytywnie), widać tylko grudki – plamisty, pastelowy nalot
     vec3 s = uSens * L;
-    float E = dot(s, filt) / (filt.r + filt.g + filt.b);
     vec4 rc = vec4(uPosCurve.x * uDevTime, uPosCurve.yzw);
     float lgGrey = hdInv(rc.y + rc.z - 0.95, rc);
-    float lg = log2(max(E, 1e-6)) * 0.30103 - log2(0.18) * 0.30103 + lgGrey;
-    float dens = rc.y + rc.z - hd(lg, rc) + grain.g * uProcGrain * 0.3;
-    float T = exp2(-max(dens, 0.0) * 3.321928) / exp2(-rc.y * 3.321928);
-    return T * filt * 2.6 * (1.0 - 0.9 * gap);
+    vec3 fR = vec3(0.85, 0.32, 0.08), fG = vec3(0.12, 0.70, 0.22), fB = vec3(0.30, 0.12, 0.80);
+    vec3 Ek = vec3(dot(s, fR) / 1.25, dot(s, fG) / 1.04, dot(s, fB) / 1.22);
+    vec3 lgk = log10v(max(Ek, vec3(1e-6))) - log2(0.18) * 0.30103 + lgGrey;
+    vec3 densk = vec3(rc.y + rc.z) - hd3(lgk, rc) + grain * uProcGrain * 0.12;
+    vec3 Tk = exp2(-max(densk, vec3(0.0)) * 3.321928) / exp2(-rc.y * 3.321928);
+    // grudki: lokalnie przewaga jednego koloru ziaren
+    vec2 q = vec2(uv.x * uAspect, uv.y) * uCellCount * 0.05;
+    vec3 w = vec3(1.0) + 0.35 * (vec3(vnoise(q + 1.0), vnoise(q + 40.0), vnoise(q + 80.0)) - 0.5);
+    w *= 3.0 / (w.r + w.g + w.b);
+    vec3 avg = (w.r * Tk.r * fR + w.g * Tk.g * fG + w.b * Tk.b * fB) / (fR + fG + fB);
+    // pojedyncze ziarno (tekstura) – tylko delikatnie
+    float Tc = (filt == fR) ? Tk.r : ((filt == fG) ? Tk.g : Tk.b);
+    vec3 cell = Tc * filt * 3.0 / (fR + fG + fB);
+    return mix(avg, cell, 0.12) * (1.0 - 0.25 * gap);
 }
 
 // co "widzą" warstwy emulsji

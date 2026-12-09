@@ -67,6 +67,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
+    private var lastToast: Toast? = null
 
     companion object {
         /** Zapas jasności przy sumowaniu w trybie B: 2^5 = 32 klatki zanim "zabraknie skali". */
@@ -1433,6 +1434,8 @@ class MainActivity : AppCompatActivity() {
     private fun apertureBlur(f: Float): Float = ((1f / f - 1f / 16f) / (1f / 1.4f - 1f / 16f)).coerceIn(0f, 1f)
 
     private fun toast(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        // nowy komunikat zastępuje poprzedni (inaczej przy szybkim przełączaniu opisy się spóźniają)
+        lastToast?.cancel()
+        lastToast = Toast.makeText(this, msg, Toast.LENGTH_LONG).also { it.show() }
     }
 }
