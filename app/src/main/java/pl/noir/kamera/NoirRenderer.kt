@@ -402,7 +402,7 @@ class NoirRenderer(private val params: LookParams) : GLSurfaceView.Renderer {
             GLES30.glUniform1f(u("uRegistration"), params.registration)
             val f = (params.procFade + proc.age).coerceAtMost(1f)
             GLES30.glUniform3f(u("uProcFade"), proc.fadeProfile[0] * f, proc.fadeProfile[1] * f, proc.fadeProfile[2] * f)
-            GLES30.glUniform1f(u("uProcGrain"), proc.grain * params.grainMul * 3f)
+            GLES30.glUniform1f(u("uProcGrain"), proc.grain * params.grainMul * 15f)
             GLES30.glUniform1f(u("uCellCount"), proc.cellCount)
             GLES30.glUniform3f(u("uLayerGammaP"), proc.layerGamma[0], proc.layerGamma[1], proc.layerGamma[2])
             GLES30.glUniform3f(u("uHalation"), proc.halation[0], proc.halation[1], proc.halation[2])

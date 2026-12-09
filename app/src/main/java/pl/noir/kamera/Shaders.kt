@@ -317,7 +317,7 @@ vec3 developPositive(vec3 L, vec3 grain) {
     // rosną – stąd nasycone, "gęste" kolory przezroczy i kopii barwnikowych
     float dm = (dye.r + dye.g + dye.b) / 3.0;
     dye += uDIR * (dye - dm);
-    dye += grain * uProcGrain * (0.06 + 0.3 * dye);
+    dye += grain * uProcGrain * (0.25 + 0.6 * dye);
     dye = max(dye, vec3(0.0)) * (1.0 - uProcFade);
     vec3 D = uPrintA * dye;
     D += vec3(uKeyBlack * smoothstep(1.0, 2.6, dye.g));
@@ -584,6 +584,23 @@ void main() {
         if (uProcess == 1) T = developAutochrome(uv, e, grain);
         else if (uProcess == 4) T = developNegPos(e, grain);
         else T = developPositive(e, grain);
+        // gama barwników: trzy rzeczywiste barwniki nie dają czystych, "neonowych" kolorów ekranu –
+        // najbardziej nasycone barwy (szczególnie błękit nieba) dochodzą do granicy miękko
+        float Yt = dot(T, LUMA);
+        float mx = max(max(T.r, T.g), T.b);
+        float mn = min(min(T.r, T.g), T.b);
+        float sat = (mx - mn) / max(mx, 1e-4);
+        // dotyczy głównie błękitów, cyjanów i fioletów – czerwienie i pomarańcze barwniki dawały pełne
+        float coolW = clamp((T.b - T.r) / max(mx, 1e-4) * 1.5, 0.0, 1.0);
+        if (sat > 0.8 && coolW > 0.0) {
+            float s2 = 0.8 + (sat - 0.8) / (1.0 + (sat - 0.8) / 0.12);
+            vec3 Tc = vec3(mx) - (vec3(mx) - T) * (s2 / sat);
+            Tc *= Yt / max(dot(Tc, LUMA), 1e-5);
+            T = mix(T, Tc, coolW);
+        }
+        // błękit i fiolet ciemniejsze i odrobinę brudniejsze niż na ekranie (słaby niebieski barwnik)
+        float blueness = clamp((T.b - max(T.r, T.g)) / max(T.b, 1e-4), 0.0, 1.0);
+        T = mix(T, vec3(dot(T, LUMA)), 0.12 * blueness) * (1.0 - 0.08 * blueness);
         y = pow(clamp(T, 0.0, 1.0), vec3(1.0 / 2.2));
         y = mix(y, vec3(0.45), 0.28 * uExpired);
     } else {
